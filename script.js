@@ -292,12 +292,35 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  const pageLoadedAt = Date.now();
+  let lastSubmittedAt = 0;
+
+  function resetCaptcha() {
+    if (window.hcaptcha && typeof window.hcaptcha.reset === 'function') {
+      try {
+        window.hcaptcha.reset();
+      } catch {
+        // Ignore if widget is not yet initialized
+      }
+    }
+  }
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     clearError();
 
-    // Ignore automated bot submissions
-    if (botcheckInput && botcheckInput.checked) return;
+    // Layer 1: Hidden honeypot & instant-bot time trap (< 2s after page load)
+    if ((botcheckInput && botcheckInput.checked) || Date.now() - pageLoadedAt < 2000) {
+      return;
+    }
+
+    // Layer 2: Short cooldown to prevent duplicate or rapid spam submissions
+    const now = Date.now();
+    if (lastSubmittedAt && now - lastSubmittedAt < 30000) {
+      const waitSec = Math.ceil((30000 - (now - lastSubmittedAt)) / 1000);
+      showError(`Please wait ${waitSec} seconds before placing another order.`);
+      return;
+    }
 
     const state = getOrderState();
     const name = nameInput.value.trim();
@@ -320,6 +343,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const phoneDigits = phone.replace(/\D/g, '');
     if (phoneDigits.length < 7) {
       showError('Please enter a valid phone number so we can coordinate pickup or drop-off.', phoneInput);
+      return;
+    }
+
+    // Layer 3: Web3Forms hCaptcha verification
+    const captchaField = form.querySelector('textarea[name="h-captcha-response"]');
+    const hCaptchaToken = captchaField ? captchaField.value.trim() : '';
+    if (!hCaptchaToken) {
+      showError('Please complete the quick human verification checkbox before placing your order.');
       return;
     }
 
@@ -355,6 +386,7 @@ document.addEventListener('DOMContentLoaded', () => {
         subject: `New Toffee Order ${order.ref} — ${order.name} (${order.qty} ${order.qty === 1 ? 'tin' : 'tins'} / ${formatMoney(order.total)})`,
         from_name: SHOP_CONFIG.businessName,
         botcheck: false,
+        'h-captcha-response': hCaptchaToken,
         order_reference: order.ref,
         customer_name: order.name,
         phone: order.phone,
@@ -392,6 +424,12 @@ document.addEventListener('DOMContentLoaded', () => {
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = originalLabel;
+    }
+
+    if (submittedRemotely) {
+      lastSubmittedAt = Date.now();
+    } else {
+      resetCaptcha();
     }
 
     saveOrderLocally(order);
@@ -458,6 +496,7 @@ document.addEventListener('DOMContentLoaded', () => {
   newOrderBtn.addEventListener('click', () => {
     form.reset();
     qtyInput.value = '1';
+    resetCaptcha();
     confirmationCard.hidden = true;
     orderLayout.hidden = false;
     clearError();
