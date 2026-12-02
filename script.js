@@ -1,45 +1,14 @@
-/**
- * Ashley Harrison Fine Chocolates — Holiday Almond Toffee
- *
- * OWNER CONFIGURATION:
- * Update the values inside SHOP_CONFIG below to connect your contact info,
- * Venmo handle, pricing, or an optional free form backend (like Formspree).
- */
 const SHOP_CONFIG = {
   businessName: 'Ashley Harrison Fine Chocolates',
-  // Optional: Paste a Formspree or Web3Forms endpoint URL to receive orders automatically by email.
-  // Example: 'https://formspree.io/f/yourformid'
-  formEndpoint: '',
-  // Optional: Your phone number (digits or formatted) for one-click "Send via Text" on confirmation.
-  sellerPhone: '',
-  // Optional: Your email address for one-click "Send via Email" on confirmation.
-  sellerEmail: '',
-  // Optional: Your Venmo handle (e.g. '@YourVenmoHandle') shown on Venmo order confirmations.
-  venmoHandle: '',
-  // Displayed on the pricing bar
-  seasonNote: 'Small batches made to order — reserve early for the holidays.',
-  // Volume pricing tiers (pre-filled from the family holiday flyer)
-  products: {
-    half: {
-      label: '1/2 lb. Almond Toffee Box',
-      shortLabel: '1/2 lb. Box',
-      basePrice: 10,
-      tiers: [
-        { minQty: 5, unitPrice: 7 },
-        { minQty: 2, unitPrice: 9 },
-        { minQty: 1, unitPrice: 10 },
-      ],
-    },
-    full: {
-      label: '1 lb. Almond Toffee Box',
-      shortLabel: '1 lb. Box',
-      basePrice: 18,
-      tiers: [
-        { minQty: 5, unitPrice: 15 },
-        { minQty: 2, unitPrice: 17 },
-        { minQty: 1, unitPrice: 18 },
-      ],
-    },
+  web3formsEndpoint: 'https://api.web3forms.com/submit',
+  web3formsKey: '39ffc8d6-f06c-446f-bfee-267c2f4306c8',
+  sellerName: 'Harrison',
+  sellerPhone: '760-207-8350',
+  sellerEmail: 'harrisonpederbrown@gmail.com',
+  venmoHandle: '@Harrison-Brown-1017',
+  product: {
+    label: '1 lb. Almond Toffee Gift Tin',
+    unitPrice: 25,
   },
 };
 
@@ -60,45 +29,15 @@ const GALLERY_PHOTOS = [
     src: 'assets/images/toffee-skillet-overhead.jpg',
     alt: 'Overhead view of generous hand-cut chocolate almond toffee pieces piled in a small cast-iron skillet',
     title: 'Generous Hand-Broken Slabs',
-    desc: 'Poured and broken by hand into hearty, shareable pieces — weighed honestly by the half-pound and full pound.',
+    desc: 'Poured and broken by hand into hearty, shareable pieces — weighed honestly to a full pound per tin.',
   },
   {
     src: 'assets/images/toffee-skillet-almonds.jpg',
     alt: 'Chocolate almond toffee arranged beside whole roasted almonds on warm vintage linen',
     title: 'Mouth-Watering & Gift Ready',
-    desc: 'Packed fresh in clear display containers topped with our gold Ashley Harrison seal, ready for gifting.',
+    desc: 'Packed fresh in 1 lb. holiday tins finished with our gold Ashley Harrison seal, ready for gifting.',
   },
 ];
-
-/* ==========================================================================
-   Pricing Helpers
-   ========================================================================== */
-
-function getUnitPrice(productKey, qty) {
-  const product = SHOP_CONFIG.products[productKey];
-  if (qty <= 0) return product.basePrice;
-  for (const tier of product.tiers) {
-    if (qty >= tier.minQty) return tier.unitPrice;
-  }
-  return product.basePrice;
-}
-
-function getTierNudge(productKey, qty) {
-  const product = SHOP_CONFIG.products[productKey];
-  if (qty === 0) return '';
-  if (qty === 1) {
-    const nextTier = product.tiers.find((t) => t.minQty === 2);
-    return nextTier ? `Add 1 more to drop to $${nextTier.unitPrice}/box` : '';
-  }
-  if (qty >= 2 && qty < 5) {
-    const bestTier = product.tiers.find((t) => t.minQty === 5);
-    const remaining = 5 - qty;
-    return bestTier
-      ? `Add ${remaining} more to unlock $${bestTier.unitPrice}/box bulk rate`
-      : '';
-  }
-  return 'Best 5+ holiday bulk rate unlocked!';
-}
 
 function formatMoney(amount) {
   return `$${amount.toFixed(2)}`;
@@ -106,13 +45,9 @@ function formatMoney(amount) {
 
 function sanitizeQty(raw) {
   const parsed = parseInt(raw, 10);
-  if (Number.isNaN(parsed) || parsed < 0) return 0;
+  if (Number.isNaN(parsed) || parsed < 1) return 1;
   return Math.min(parsed, 99);
 }
-
-/* ==========================================================================
-   DOM References & State
-   ========================================================================== */
 
 document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('toffee-order-form');
@@ -120,29 +55,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const confirmationCard = document.getElementById('order-confirmation');
   const errorBanner = document.getElementById('form-error-banner');
 
-  const qtyInputs = {
-    half: document.getElementById('qty-half'),
-    full: document.getElementById('qty-full'),
-  };
-
-  const rows = {
-    half: document.getElementById('row-half'),
-    full: document.getElementById('row-full'),
-  };
-
-  const unitPriceEls = {
-    half: document.getElementById('unit-price-half'),
-    full: document.getElementById('unit-price-full'),
-  };
-
-  const nudgeEls = {
-    half: document.getElementById('nudge-half'),
-    full: document.getElementById('nudge-full'),
-  };
+  const qtyInput = document.getElementById('qty-tin');
+  const qtyDecBtn = document.getElementById('qty-dec');
+  const qtyIncBtn = document.getElementById('qty-inc');
+  const presetBtns = document.querySelectorAll('.qty-preset');
+  const quickAddTinBtn = document.getElementById('quick-add-tin');
 
   const navOrderCount = document.getElementById('nav-order-count');
-  const summaryBoxCount = document.getElementById('summary-box-count');
-  const summaryEmpty = document.getElementById('summary-empty');
+  const summaryTinCount = document.getElementById('summary-tin-count');
   const summaryLines = document.getElementById('summary-lines');
   const summaryFulfillment = document.getElementById('summary-fulfillment');
   const summaryPayment = document.getElementById('summary-payment');
@@ -157,21 +77,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const emailInput = document.getElementById('customer-email');
   const timingInput = document.getElementById('preferred-timing');
   const notesInput = document.getElementById('order-notes');
+  const botcheckInput = document.getElementById('botcheck');
   const submitBtn = document.getElementById('submit-order-btn');
 
+  const confirmationBadgeEl = document.getElementById('confirmation-badge');
+  const confirmationIntroEl = document.getElementById('confirmation-intro');
   const receiptRefEl = document.getElementById('receipt-ref');
   const receiptStatusEl = document.getElementById('receipt-delivery-status');
   const receiptTextEl = document.getElementById('receipt-text');
-  const confirmationIntroEl = document.getElementById('confirmation-intro');
   const copyOrderBtn = document.getElementById('copy-order-btn');
   const smsOrderBtn = document.getElementById('sms-order-btn');
   const emailOrderBtn = document.getElementById('email-order-btn');
   const newOrderBtn = document.getElementById('new-order-btn');
-
-  const deadlineDisplay = document.getElementById('season-deadline-display');
-  if (deadlineDisplay && SHOP_CONFIG.seasonNote) {
-    deadlineDisplay.textContent = SHOP_CONFIG.seasonNote;
-  }
 
   const footerYear = document.getElementById('footer-year');
   if (footerYear) {
@@ -184,104 +101,50 @@ document.addEventListener('DOMContentLoaded', () => {
      Order Calculation & Live UI Sync
      ------------------------------------------------------------------------ */
 
-  function getOrderTotals() {
-    const qtyHalf = sanitizeQty(qtyInputs.half.value);
-    const qtyFull = sanitizeQty(qtyInputs.full.value);
-
-    const unitHalf = getUnitPrice('half', qtyHalf);
-    const unitFull = getUnitPrice('full', qtyFull);
-
-    const subHalf = qtyHalf * unitHalf;
-    const subFull = qtyFull * unitFull;
-
-    const baseHalf = qtyHalf * SHOP_CONFIG.products.half.basePrice;
-    const baseFull = qtyFull * SHOP_CONFIG.products.full.basePrice;
-
-    const totalBoxes = qtyHalf + qtyFull;
-    const total = subHalf + subFull;
-    const savings = (baseHalf - subHalf) + (baseFull - subFull);
-
+  function getOrderState() {
+    const qty = sanitizeQty(qtyInput.value);
+    const unitPrice = SHOP_CONFIG.product.unitPrice;
+    const total = qty * unitPrice;
     const fulfillment = document.querySelector('input[name="fulfillment"]:checked')?.value || 'pickup';
     const payment = document.querySelector('input[name="payment"]:checked')?.value || 'Venmo';
 
-    return {
-      qtyHalf,
-      qtyFull,
-      unitHalf,
-      unitFull,
-      subHalf,
-      subFull,
-      totalBoxes,
-      total,
-      savings,
-      fulfillment,
-      payment,
-    };
+    return { qty, unitPrice, total, fulfillment, payment };
   }
 
   function renderOrderState() {
-    const state = getOrderTotals();
+    const state = getOrderState();
 
-    // Update each product row
-    (['half', 'full']).forEach((key) => {
-      const qty = key === 'half' ? state.qtyHalf : state.qtyFull;
-      const unit = key === 'half' ? state.unitHalf : state.unitFull;
+    qtyInput.value = String(state.qty);
+    qtyDecBtn.disabled = state.qty <= 1;
 
-      qtyInputs[key].value = String(qty);
-      rows[key].classList.toggle('is-active', qty > 0);
-      unitPriceEls[key].textContent = formatMoney(unit);
-      nudgeEls[key].textContent = getTierNudge(key, qty);
-
-      const decBtn = document.querySelector(`.stepper__btn[data-step="${key}"][data-delta="-1"]`);
-      if (decBtn) decBtn.disabled = qty <= 0;
+    // Highlight matching quick-preset chip
+    presetBtns.forEach((btn) => {
+      const presetVal = parseInt(btn.dataset.preset, 10);
+      btn.classList.toggle('is-selected', presetVal === state.qty);
     });
 
     // Navbar count badge
-    if (state.totalBoxes > 0) {
-      navOrderCount.textContent = String(state.totalBoxes);
-      navOrderCount.hidden = false;
-    } else {
-      navOrderCount.hidden = true;
-    }
+    navOrderCount.textContent = String(state.qty);
+    navOrderCount.hidden = false;
 
     // Summary header count
-    summaryBoxCount.textContent = `${state.totalBoxes} ${state.totalBoxes === 1 ? 'box' : 'boxes'}`;
+    summaryTinCount.textContent = `${state.qty} ${state.qty === 1 ? 'tin' : 'tins'}`;
 
-    // Summary itemized lines
+    // Summary itemized line
     summaryLines.innerHTML = '';
-    if (state.totalBoxes === 0) {
-      summaryEmpty.hidden = false;
-    } else {
-      summaryEmpty.hidden = true;
+    const lineRow = document.createElement('div');
+    lineRow.className = 'summary-line';
 
-      if (state.qtyHalf > 0) {
-        summaryLines.appendChild(
-          createSummaryLine(
-            `<strong>${state.qtyHalf}&times;</strong> &frac12; lb. Box (${formatMoney(state.unitHalf)} ea)`,
-            formatMoney(state.subHalf)
-          )
-        );
-      }
+    const label = document.createElement('span');
+    label.className = 'summary-line__label';
+    label.innerHTML = `<strong>${state.qty}&times;</strong> 1 lb. Holiday Tin (${formatMoney(state.unitPrice)} ea)`;
 
-      if (state.qtyFull > 0) {
-        summaryLines.appendChild(
-          createSummaryLine(
-            `<strong>${state.qtyFull}&times;</strong> 1 lb. Box (${formatMoney(state.unitFull)} ea)`,
-            formatMoney(state.subFull)
-          )
-        );
-      }
+    const val = document.createElement('span');
+    val.className = 'summary-line__value';
+    val.textContent = formatMoney(state.total);
 
-      if (state.savings > 0) {
-        summaryLines.appendChild(
-          createSummaryLine(
-            'Holiday Volume Savings',
-            `&minus;${formatMoney(state.savings)}`,
-            'summary-line--savings'
-          )
-        );
-      }
-    }
+    lineRow.append(label, val);
+    summaryLines.appendChild(lineRow);
 
     // Fulfillment & Payment summary rows
     const isDropoff = state.fulfillment === 'dropoff';
@@ -292,67 +155,59 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     summaryFulfillment.textContent = isDropoff ? 'Local Drop-Off' : 'Local Pickup';
-    summaryPayment.textContent = `${state.payment} (in person)`;
+    summaryPayment.textContent =
+      state.payment === 'Venmo'
+        ? `Venmo (${SHOP_CONFIG.venmoHandle})`
+        : 'Cash (in person)';
     summaryTotal.textContent = formatMoney(state.total);
   }
 
-  function createSummaryLine(labelHtml, valueHtml, extraClass = '') {
-    const row = document.createElement('div');
-    row.className = `summary-line ${extraClass}`.trim();
-
-    const label = document.createElement('span');
-    label.className = 'summary-line__label';
-    label.innerHTML = labelHtml;
-
-    const val = document.createElement('span');
-    val.className = 'summary-line__value';
-    val.innerHTML = valueHtml;
-
-    row.append(label, val);
-    return row;
-  }
-
   /* ------------------------------------------------------------------------
-     Stepper, Quick-Add, & Radio Event Wiring
+     Stepper, Presets, Quick-Add & Radio Events
      ------------------------------------------------------------------------ */
 
-  document.querySelectorAll('.stepper__btn').forEach((btn) => {
+  qtyDecBtn.addEventListener('click', () => {
+    qtyInput.value = String(sanitizeQty(parseInt(qtyInput.value, 10) - 1));
+    clearError();
+    renderOrderState();
+  });
+
+  qtyIncBtn.addEventListener('click', () => {
+    qtyInput.value = String(sanitizeQty(parseInt(qtyInput.value, 10) + 1));
+    clearError();
+    renderOrderState();
+  });
+
+  qtyInput.addEventListener('input', () => {
+    if (qtyInput.value === '') return;
+    clearError();
+    renderOrderState();
+  });
+
+  qtyInput.addEventListener('blur', renderOrderState);
+
+  presetBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const key = btn.dataset.step;
-      const delta = parseInt(btn.dataset.delta, 10);
-      const current = sanitizeQty(qtyInputs[key].value);
-      qtyInputs[key].value = String(sanitizeQty(current + delta));
+      qtyInput.value = btn.dataset.preset;
       clearError();
       renderOrderState();
     });
   });
 
-  (['half', 'full']).forEach((key) => {
-    qtyInputs[key].addEventListener('input', () => {
-      clearError();
-      renderOrderState();
-    });
-    qtyInputs[key].addEventListener('blur', renderOrderState);
-  });
-
-  document.querySelectorAll('[data-quick-add]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const key = btn.dataset.quickAdd;
-      const current = sanitizeQty(qtyInputs[key].value);
-      qtyInputs[key].value = String(sanitizeQty(current + 1));
-
-      // If confirmation view was open, return to form
+  if (quickAddTinBtn) {
+    quickAddTinBtn.addEventListener('click', () => {
       if (!confirmationCard.hidden) {
         confirmationCard.hidden = true;
         orderLayout.hidden = false;
+        qtyInput.value = '1';
+      } else {
+        qtyInput.value = String(sanitizeQty(parseInt(qtyInput.value, 10) + 1));
       }
-
       clearError();
       renderOrderState();
-
       document.getElementById('order').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-  });
+  }
 
   fulfillmentInputs.forEach((input) => input.addEventListener('change', renderOrderState));
   paymentInputs.forEach((input) => input.addEventListener('change', renderOrderState));
@@ -365,7 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   /* ------------------------------------------------------------------------
-     Form Validation & Order Submission
+     Validation & Web3Forms Submission
      ------------------------------------------------------------------------ */
 
   function showError(message, focusEl) {
@@ -395,22 +250,12 @@ document.addEventListener('DOMContentLoaded', () => {
       `Order #: ${order.ref}`,
       `Date: ${order.createdAt}`,
       '',
-      'ITEMS:',
+      `Item: ${order.qty}x ${SHOP_CONFIG.product.label} @ ${formatMoney(order.unitPrice)} = ${formatMoney(order.total)}`,
+      `TOTAL DUE IN PERSON: ${formatMoney(order.total)}`,
+      '',
+      `Handoff: ${order.fulfillment === 'dropoff' ? 'Local Drop-Off' : 'Local Pickup'}`,
     ];
 
-    if (order.qtyHalf > 0) {
-      lines.push(`- ${order.qtyHalf}x 1/2 lb. Almond Toffee Box @ ${formatMoney(order.unitHalf)} = ${formatMoney(order.subHalf)}`);
-    }
-    if (order.qtyFull > 0) {
-      lines.push(`- ${order.qtyFull}x 1 lb. Almond Toffee Box @ ${formatMoney(order.unitFull)} = ${formatMoney(order.subFull)}`);
-    }
-    if (order.savings > 0) {
-      lines.push(`Volume Savings: -${formatMoney(order.savings)}`);
-    }
-
-    lines.push(`TOTAL DUE IN PERSON: ${formatMoney(order.total)}`);
-    lines.push('');
-    lines.push(`Handoff: ${order.fulfillment === 'dropoff' ? 'Local Drop-Off' : 'Local Pickup'}`);
     if (order.fulfillment === 'dropoff' && order.address) {
       lines.push(`Drop-Off Address: ${order.address}`);
     }
@@ -418,10 +263,10 @@ document.addEventListener('DOMContentLoaded', () => {
       lines.push(`Preferred Day / Window: ${order.timing}`);
     }
 
-    let payLine = `Payment: ${order.payment} (in person at handoff)`;
-    if (order.payment === 'Venmo' && SHOP_CONFIG.venmoHandle) {
-      payLine += ` — ${SHOP_CONFIG.venmoHandle}`;
-    }
+    const payLine =
+      order.payment === 'Venmo'
+        ? `Payment: Venmo (${SHOP_CONFIG.venmoHandle}) — in person at handoff`
+        : 'Payment: Cash — in person at handoff';
     lines.push(payLine);
     lines.push('');
     lines.push(`Name: ${order.name}`);
@@ -451,13 +296,10 @@ document.addEventListener('DOMContentLoaded', () => {
     event.preventDefault();
     clearError();
 
-    const state = getOrderTotals();
+    // Ignore automated bot submissions
+    if (botcheckInput && botcheckInput.checked) return;
 
-    if (state.totalBoxes < 1) {
-      showError('Please add at least one 1/2 lb. or 1 lb. toffee box to your order.', qtyInputs.full);
-      return;
-    }
-
+    const state = getOrderState();
     const name = nameInput.value.trim();
     const phone = phoneInput.value.trim();
     const email = emailInput.value.trim();
@@ -502,43 +344,54 @@ document.addEventListener('DOMContentLoaded', () => {
     const receiptText = buildReceiptText(order);
     lastReceiptText = receiptText;
 
-    let submittedRemotely = false;
-    if (SHOP_CONFIG.formEndpoint) {
-      submitBtn.disabled = true;
-      const originalLabel = submitBtn.textContent;
-      submitBtn.textContent = 'Submitting Your Order...';
+    submitBtn.disabled = true;
+    const originalLabel = submitBtn.textContent;
+    submitBtn.textContent = 'Sending Your Order...';
 
-      try {
-        const res = await fetch(SHOP_CONFIG.formEndpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({
-            _subject: `New Toffee Order ${order.ref} — ${order.name} (${formatMoney(order.total)})`,
-            orderReference: order.ref,
-            customerName: order.name,
-            phone: order.phone,
-            email: order.email || 'Not provided',
-            halfPoundBoxes: order.qtyHalf,
-            onePoundBoxes: order.qtyFull,
-            totalDueInPerson: formatMoney(order.total),
-            fulfillment: order.fulfillment === 'dropoff' ? 'Local Drop-Off' : 'Local Pickup',
-            dropoffAddress: order.address || 'N/A',
-            paymentMethod: `${order.payment} (in person)`,
-            preferredTiming: order.timing || 'Not specified',
-            notes: order.notes || 'None',
-            summary: receiptText,
-          }),
-        });
-        submittedRemotely = res.ok;
-      } catch {
-        submittedRemotely = false;
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = originalLabel;
+    let submittedRemotely = false;
+    try {
+      const payload = {
+        access_key: SHOP_CONFIG.web3formsKey,
+        subject: `New Toffee Order ${order.ref} — ${order.name} (${order.qty} ${order.qty === 1 ? 'tin' : 'tins'} / ${formatMoney(order.total)})`,
+        from_name: SHOP_CONFIG.businessName,
+        botcheck: false,
+        order_reference: order.ref,
+        customer_name: order.name,
+        phone: order.phone,
+        email: order.email || 'Not provided',
+        quantity_1lb_tins: `${order.qty} x 1 lb. Tin ($25 each)`,
+        total_due_in_person: formatMoney(order.total),
+        handoff_method: order.fulfillment === 'dropoff' ? 'Local Drop-Off' : 'Local Pickup',
+        dropoff_address: order.address || 'N/A (Pickup)',
+        payment_method:
+          order.payment === 'Venmo'
+            ? `Venmo (${SHOP_CONFIG.venmoHandle}) in person`
+            : 'Cash in person',
+        preferred_timing: order.timing || 'Not specified',
+        notes: order.notes || 'None',
+        message: receiptText,
+      };
+
+      if (order.email) {
+        payload.replyto = order.email;
       }
+
+      const res = await fetch(SHOP_CONFIG.web3formsEndpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      submittedRemotely = Boolean(res.ok && data.success);
+    } catch {
+      submittedRemotely = false;
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalLabel;
     }
 
     saveOrderLocally(order);
@@ -549,30 +402,30 @@ document.addEventListener('DOMContentLoaded', () => {
     receiptRefEl.textContent = `Order #${order.ref}`;
     receiptTextEl.textContent = receiptText;
 
+    const handoffWord = order.fulfillment === 'dropoff' ? 'drop-off' : 'pickup';
+    const paymentDetail =
+      order.payment === 'Venmo'
+        ? `Venmo (${SHOP_CONFIG.venmoHandle})`
+        : 'cash';
+
     if (submittedRemotely) {
-      receiptStatusEl.textContent = 'Sent to kitchen · Pay in person at handoff';
+      confirmationBadgeEl.textContent = '✓ Order Sent Successfully';
+      receiptStatusEl.textContent = `Sent to ${SHOP_CONFIG.sellerName} · Pay ${formatMoney(order.total)} at handoff`;
       confirmationIntroEl.textContent =
-        `Thanks, ${order.name}! Your order has been sent over. We’ll text you at ${order.phone} to confirm your batch and ${order.fulfillment === 'dropoff' ? 'drop-off' : 'pickup'} time. You’ll pay ${formatMoney(order.total)} in person via ${order.payment}.`;
+        `Thanks, ${order.name}! Your order has been sent directly to ${SHOP_CONFIG.sellerName}. We’ll reach out to ${order.phone} to confirm your batch and ${handoffWord} time. You’ll pay ${formatMoney(order.total)} in person via ${paymentDetail}.`;
     } else {
-      receiptStatusEl.textContent = `Pay ${formatMoney(order.total)} via ${order.payment} in person`;
+      confirmationBadgeEl.textContent = 'Order Summary Ready';
+      receiptStatusEl.textContent = `Please text or email receipt to ${SHOP_CONFIG.sellerName}`;
       confirmationIntroEl.textContent =
-        `Thanks, ${order.name}! Your itemized order is ready below. Tap Copy, Text, or Email to send it right over so we can confirm your batch and ${order.fulfillment === 'dropoff' ? 'drop-off' : 'pickup'} window.`;
+        `We saved your itemized order below, but couldn’t reach our email server right now. Tap “Text ${SHOP_CONFIG.sellerName}” or “Email ${SHOP_CONFIG.sellerName}” below to send it right over!`;
     }
 
-    // Configure SMS & Email quick-send links
     const encodedBody = encodeURIComponent(receiptText);
     const encodedSubject = encodeURIComponent(`Holiday Toffee Order ${order.ref} — ${order.name}`);
-
     const cleanPhone = SHOP_CONFIG.sellerPhone.replace(/[^\d+]/g, '');
-    smsOrderBtn.href = cleanPhone
-      ? `sms:${cleanPhone}?&body=${encodedBody}`
-      : `sms:?&body=${encodedBody}`;
-    smsOrderBtn.hidden = false;
 
-    emailOrderBtn.href = SHOP_CONFIG.sellerEmail
-      ? `mailto:${SHOP_CONFIG.sellerEmail}?subject=${encodedSubject}&body=${encodedBody}`
-      : `mailto:?subject=${encodedSubject}&body=${encodedBody}`;
-    emailOrderBtn.hidden = false;
+    smsOrderBtn.href = `sms:${cleanPhone}?&body=${encodedBody}`;
+    emailOrderBtn.href = `mailto:${SHOP_CONFIG.sellerEmail}?subject=${encodedSubject}&body=${encodedBody}`;
 
     orderLayout.hidden = true;
     confirmationCard.hidden = false;
@@ -589,7 +442,6 @@ document.addEventListener('DOMContentLoaded', () => {
         copyOrderBtn.textContent = original;
       }, 2200);
     } catch {
-      // Fallback selection copy
       const area = document.createElement('textarea');
       area.value = lastReceiptText;
       document.body.appendChild(area);
@@ -598,15 +450,14 @@ document.addEventListener('DOMContentLoaded', () => {
       area.remove();
       copyOrderBtn.textContent = 'Copied!';
       setTimeout(() => {
-        copyOrderBtn.textContent = 'Copy Order Summary';
+        copyOrderBtn.textContent = 'Copy Order Receipt';
       }, 2200);
     }
   });
 
   newOrderBtn.addEventListener('click', () => {
     form.reset();
-    qtyInputs.half.value = '0';
-    qtyInputs.full.value = '1';
+    qtyInput.value = '1';
     confirmationCard.hidden = true;
     orderLayout.hidden = false;
     clearError();
