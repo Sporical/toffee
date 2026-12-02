@@ -346,10 +346,15 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showError('Please enter a valid email address, or leave the email field blank.', emailInput);
+      return;
+    }
+
     // Layer 3: Web3Forms hCaptcha verification
     const captchaField = form.querySelector('textarea[name="h-captcha-response"]');
     const hCaptchaToken = captchaField ? captchaField.value.trim() : '';
-    if (!hCaptchaToken) {
+    if (captchaField && !hCaptchaToken) {
       showError('Please complete the quick human verification checkbox before placing your order.');
       return;
     }
@@ -380,45 +385,58 @@ document.addEventListener('DOMContentLoaded', () => {
     submitBtn.textContent = 'Sending Your Order...';
 
     let submittedRemotely = false;
+    let apiErrorMessage = '';
     try {
-      const payload = {
-        access_key: SHOP_CONFIG.web3formsKey,
-        subject: `New Toffee Order ${order.ref} — ${order.name} (${order.qty} ${order.qty === 1 ? 'tin' : 'tins'} / ${formatMoney(order.total)})`,
-        from_name: SHOP_CONFIG.businessName,
-        botcheck: false,
-        'h-captcha-response': hCaptchaToken,
-        order_reference: order.ref,
-        customer_name: order.name,
-        phone: order.phone,
-        email: order.email || 'Not provided',
-        quantity_1lb_tins: `${order.qty} x 1 lb. Tin ($25 each)`,
-        total_due_in_person: formatMoney(order.total),
-        handoff_method: order.fulfillment === 'dropoff' ? 'Local Drop-Off' : 'Local Pickup',
-        dropoff_address: order.address || 'N/A (Pickup)',
-        payment_method:
-          order.payment === 'Venmo'
-            ? `Venmo (${SHOP_CONFIG.venmoHandle}) in person`
-            : 'Cash in person',
-        preferred_timing: order.timing || 'Not specified',
-        notes: order.notes || 'None',
-        message: receiptText,
-      };
+      const formData = new FormData();
+      formData.append('access_key', SHOP_CONFIG.web3formsKey);
+      formData.append(
+        'subject',
+        `New Toffee Order ${order.ref} — ${order.name} (${order.qty} ${order.qty === 1 ? 'tin' : 'tins'} / ${formatMoney(order.total)})`
+      );
+      formData.append('from_name', SHOP_CONFIG.businessName);
+      formData.append('name', order.name);
+      formData.append('phone', order.phone);
+      formData.append('order_reference', order.ref);
+      formData.append('quantity_1lb_tins', `${order.qty} x 1 lb. Tin ($25 each)`);
+      formData.append('total_due_in_person', formatMoney(order.total));
+      formData.append(
+        'handoff_method',
+        order.fulfillment === 'dropoff' ? 'Local Drop-Off' : 'Local Pickup'
+      );
+      formData.append('dropoff_address', order.address || 'N/A (Pickup)');
+      formData.append(
+        'payment_method',
+        order.payment === 'Venmo'
+          ? `Venmo (${SHOP_CONFIG.venmoHandle}) in person`
+          : 'Cash in person'
+      );
+      formData.append('preferred_timing', order.timing || 'Not specified');
+      formData.append('notes', order.notes || 'None');
+      formData.append('message', receiptText);
 
+      // Only send reserved email/replyto fields when the customer actually provided an email
       if (order.email) {
-        payload.replyto = order.email;
+        formData.append('email', order.email);
+        formData.append('replyto', order.email);
+      }
+
+      if (hCaptchaToken) {
+        formData.append('h-captcha-response', hCaptchaToken);
       }
 
       const res = await fetch(SHOP_CONFIG.web3formsEndpoint, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify(payload),
+        body: formData,
       });
 
       const data = await res.json().catch(() => ({}));
       submittedRemotely = Boolean(res.ok && data.success);
+      if (!submittedRemotely && data && data.message) {
+        apiErrorMessage = data.message;
+      }
     } catch {
       submittedRemotely = false;
     } finally {
@@ -428,15 +446,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (submittedRemotely) {
       lastSubmittedAt = Date.now();
-    } else {
-      resetCaptcha();
+      saveOrderLocally(order);
+      showConfirmation(order, receiptText, true);
+      return;
+    }
+
+    resetCaptcha();
+
+    // If Web3Forms returned a specific actionable error (like captcha/validation), let the user retry inline
+    if (apiErrorMessage && /captcha|email|valid|required/i.test(apiErrorMessage)) {
+      showError(`Could not submit order: ${apiErrorMessage}. Please try again.`);
+      return;
     }
 
     saveOrderLocally(order);
-    showConfirmation(order, receiptText, submittedRemotely);
+    showConfirmation(order, receiptText, false, apiErrorMessage);
   });
 
-  function showConfirmation(order, receiptText, submittedRemotely) {
+  function showConfirmation(order, receiptText, submittedRemotely, apiErrorMessage = '') {
     receiptRefEl.textContent = `Order #${order.ref}`;
     receiptTextEl.textContent = receiptText;
 
@@ -454,8 +481,9 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       confirmationBadgeEl.textContent = 'Order Summary Ready';
       receiptStatusEl.textContent = `Please text or email receipt to ${SHOP_CONFIG.sellerName}`;
+      const detail = apiErrorMessage ? ` (${apiErrorMessage})` : '';
       confirmationIntroEl.textContent =
-        `We saved your itemized order below, but couldn’t reach our email server right now. Tap “Text ${SHOP_CONFIG.sellerName}” or “Email ${SHOP_CONFIG.sellerName}” below to send it right over!`;
+        `We saved your itemized order below, but couldn’t deliver it automatically${detail}. Tap “Text ${SHOP_CONFIG.sellerName}” or “Email ${SHOP_CONFIG.sellerName}” below to send it right over!`;
     }
 
     const encodedBody = encodeURIComponent(receiptText);

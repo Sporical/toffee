@@ -392,7 +392,13 @@
 
         <div id="order-layout" class="order-layout">
           <!-- Left: Order Form -->
-          <form id="toffee-order-form" class="order-panel" novalidate>
+          <form
+            id="toffee-order-form"
+            class="order-panel"
+            action="https://api.web3forms.com/submit"
+            method="POST"
+            novalidate
+          >
             <!-- Honeypot spam guard for Web3Forms -->
             <input type="checkbox" name="botcheck" id="botcheck" style="display: none;" tabindex="-1" autocomplete="off" />
 
