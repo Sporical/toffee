@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ashley Harrison Fine Chocolates — Holiday Almond Toffee</title>
+  <meta
+    name="description"
+    content="Handcrafted small-batch chocolate almond toffee for the holiday season. Order 1/2 lb. or 1 lb. gift boxes for local pickup or drop-off and pay in person via Venmo or cash."
+  />
+  <meta property="og:title" content="Ashley Harrison Fine Chocolates — Holiday Almond Toffee" />
+  <meta
+    property="og:description"
+    content="Small-batch buttery almond toffee layered in rich chocolate and roasted almonds. Order online and pay in person via Venmo or cash."
+  />
+  <meta property="og:image" content="assets/images/toffee-skillet-almonds.jpg" />
+  <meta name="theme-color" content="#140A06" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="icon" type="image/png" href="assets/images/ashley-harrison-logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Subtle Holiday Season Strip -->
+  <div class="holiday-strip" role="region" aria-label="Seasonal announcement">
+    <strong>Holiday Season Special</strong> &mdash; Fresh small-batch almond toffee &middot; Volume savings on 2+ and 5+ boxes &middot; Pay in person via Venmo or Cash
+  </div>
+
+  <!-- Sticky Navigation -->
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a href="#top" class="brand" aria-label="Ashley Harrison Fine Chocolates Home">
+        <img
+          src="assets/images/ashley-harrison-logo.png"
+          alt="Ashley Harrison Fine Chocolates Almond Toffee emblem"
+          class="brand__medallion"
+          width="72"
+          height="51"
+        />
+        <span class="brand__text">
+          <span class="brand__name">Ashley Harrison</span>
+          <span class="brand__sub">Fine Chocolates &middot; Almond Toffee</span>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="Primary navigation">
+        <ul class="nav__links">
+          <li><a href="#toffee" class="nav__link">The Toffee</a></li>
+          <li><a href="#pricing" class="nav__link">Pricing</a></li>
+          <li><a href="#how-it-works" class="nav__link">How It Works</a></li>
+        </ul>
+        <a href="#order" id="nav-order-cta" class="btn btn--primary btn--sm">
+          <span>Order Now</span>
+          <span id="nav-order-count" class="nav__order-count" hidden>0</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="container hero__grid">
+        <div class="hero__content">
+          <p class="eyebrow">Holiday Season &middot; Small-Batch Tradition</p>
+          <h1 id="hero-heading" class="hero__title">
+            Handcrafted Chocolate <em>Almond Toffee</em>
+          </h1>
+          <p class="hero__copy">
+            It&rsquo;s that time of year&mdash;let us help with your holiday list. Thick, buttery
+            English-style toffee packed with roasted almonds, enrobed in rich chocolate, and pressed
+            with finely chopped toasted almonds. Made fresh in small batches right here for the season.
+          </p>
+
+          <div class="hero__actions">
+            <a href="#order" id="hero-order-btn" class="btn btn--primary">Place Your Order</a>
+            <a href="#toffee" class="btn btn--ghost">See Real Batch Photos</a>
+          </div>
+
+          <div class="hero__facts">
+            <div>
+              <span class="hero__fact-label">Sizes &amp; Savings</span>
+              <span class="hero__fact-value">&frac12; lb. &amp; 1 lb. Gift Boxes</span>
+            </div>
+            <div>
+              <span class="hero__fact-label">Handoff</span>
+              <span class="hero__fact-value">Local Pickup or Drop-Off</span>
+            </div>
+            <div>
+              <span class="hero__fact-label">Payment</span>
+              <span class="hero__fact-value">Venmo or Cash in Person</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero__visual">
+          <div class="hero__frame">
+            <img
+              src="assets/images/toffee-skillet-almonds.jpg"
+              alt="Freshly broken slabs of Ashley Harrison chocolate almond toffee in a cast-iron skillet surrounded by whole roasted almonds"
+              width="1024"
+              height="768"
+              fetchpriority="high"
+            />
+            <div class="hero__frame-caption">
+              <p class="hero__caption-text">
+                <span>Actual Homemade Batch</span>
+                Buttercrunch, rich chocolate &amp; roasted almonds
+              </p>
+              <img
+                src="assets/images/ashley-harrison-logo.png"
+                alt="Ashley Harrison Fine Chocolates seal"
+                class="hero__seal"
+                width="112"
+                height="80"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ornamental Divider -->
+    <div class="holiday-rule" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2.5c1.1 2.2 2.5 3.6 2.5 5.4 0 1.4-.9 2.5-2 2.8v2.1c1.1-.8 2.4-1.4 3.8-1.4 1.8 0 3.2 1.2 3.2 2.8 0 1.5-1.1 2.5-2.6 2.5-.9 0-1.6-.4-2-.9.6-.2 1-.6 1-1.2 0-.7-.5-1.1-1.2-1.1-1.1 0-1.9.8-2.2 2.1v2.9h2.2v1.5h-2.2V22h-1v-2h-2.2v-1.5h2.2v-2.9c-.3-1.3-1.1-2.1-2.2-2.1-.7 0-1.2.4-1.2 1.1 0 .6.4 1 1 1.2-.4.5-1.1.9-2 .9-1.5 0-2.6-1-2.6-2.5 0-1.6 1.4-2.8 3.2-2.8 1.4 0 2.7.6 3.8 1.4v-2.1c-1.1-.3-2-1.4-2-2.8 0-1.8 1.4-3.2 2.5-5.4z"/>
+      </svg>
+    </div>
+
+    <!-- The Toffee — Authentic 4-Photo Gallery -->
+    <section id="toffee" class="section" aria-labelledby="toffee-heading">
+      <div class="container">
+        <div class="section-header">
+          <p class="eyebrow">What You&rsquo;re Buying</p>
+          <h2 id="toffee-heading" class="section-heading">Real Photos From Our Kitchen</h2>
+          <p class="section-lead">
+            No stock photography&mdash;this is the exact chocolate almond toffee we make and box for
+            your order. Click any photo to take a closer look at the layers.
+          </p>
+        </div>
+
+        <div class="gallery-grid">
+          <figure class="photo-card">
+            <button
+              type="button"
+              class="photo-card__trigger"
+              data-lightbox-index="0"
+              aria-label="Inspect Thick Buttercrunch Center photo"
+            >
+              <div class="photo-card__media">
+                <img
+                  src="assets/images/toffee-closeup-layers.jpg"
+                  alt="Close-up cross section of two thick pieces of golden almond buttercrunch toffee coated in chocolate and crushed almonds"
+                  width="1024"
+                  height="768"
+                  loading="lazy"
+                />
+                <span class="photo-card__zoom">Zoom</span>
+              </div>
+              <figcaption class="photo-card__body">
+                <h3 class="photo-card__title">Thick Buttercrunch Center</h3>
+                <p class="photo-card__desc">
+                  Slow-cooked sweet cream butter and caramelized sugar packed edge-to-edge with
+                  crunchy roasted almonds inside every bite.
+                </p>
+              </figcaption>
+            </button>
+          </figure>
+
+          <figure class="photo-card">
+            <button
+              type="button"
+              class="photo-card__trigger"
+              data-lightbox-index="1"
+              aria-label="Inspect Double-Coated and Almond-Dusted photo"
+            >
+              <div class="photo-card__media">
+                <img
+                  src="assets/images/toffee-skillet-stack.jpg"
+                  alt="Stacked thick squares of dark chocolate almond toffee coated generously with finely chopped roasted almonds"
+                  width="1024"
+                  height="768"
+                  loading="lazy"
+                />
+                <span class="photo-card__zoom">Zoom</span>
+              </div>
+              <figcaption class="photo-card__body">
+                <h3 class="photo-card__title">Rich Chocolate &amp; Roasted Almond Crust</h3>
+                <p class="photo-card__desc">
+                  Enrobed on both sides in smooth chocolate and finished with a generous coat of
+                  finely chopped toasted almonds so it melts cleanly without sticking.
+                </p>
+              </figcaption>
+            </button>
+          </figure>
+
+          <figure class="photo-card">
+            <button
+              type="button"
+              class="photo-card__trigger"
+              data-lightbox-index="2"
+              aria-label="Inspect Generous Hand-Cut Slabs photo"
+            >
+              <div class="photo-card__media">
+                <img
+                  src="assets/images/toffee-skillet-overhead.jpg"
+                  alt="Overhead view of generous hand-cut chocolate almond toffee pieces piled in a small cast-iron skillet"
+                  width="1024"
+                  height="768"
+                  loading="lazy"
+                />
+                <span class="photo-card__zoom">Zoom</span>
+              </div>
+              <figcaption class="photo-card__body">
+                <h3 class="photo-card__title">Generous Hand-Broken Slabs</h3>
+                <p class="photo-card__desc">
+                  Poured and broken by hand into hearty, shareable pieces&mdash;weighed honestly by
+                  the half-pound and full pound.
+                </p>
+              </figcaption>
+            </button>
+          </figure>
+
+          <figure class="photo-card">
+            <button
+              type="button"
+              class="photo-card__trigger"
+              data-lightbox-index="3"
+              aria-label="Inspect Made Fresh for Holiday Gifting photo"
+            >
+              <div class="photo-card__media">
+                <img
+                  src="assets/images/toffee-skillet-almonds.jpg"
+                  alt="Chocolate almond toffee arranged beside whole roasted almonds on warm vintage linen"
+                  width="1024"
+                  height="768"
+                  loading="lazy"
+                />
+                <span class="photo-card__zoom">Zoom</span>
+              </div>
+              <figcaption class="photo-card__body">
+                <h3 class="photo-card__title">Mouth-Watering &amp; Gift Ready</h3>
+                <p class="photo-card__desc">
+                  Packed fresh in clear display containers topped with our gold Ashley Harrison seal,
+                  ready to hand straight to everyone on your holiday list.
+                </p>
+              </figcaption>
+            </button>
+          </figure>
+        </div>
+
+        <!-- Holiday Gift Checklist (Inspired by Mom's Original Flyer) -->
+        <aside class="checklist-band" aria-label="Holiday gift checklist">
+          <div class="checklist-band__top">
+            <h3 class="checklist-band__title">Your Holiday Gift Checklist</h3>
+            <p class="checklist-band__subtitle">Mouth-watering &middot; Perfect Gift &middot; Delicious</p>
+          </div>
+          <ul class="checklist-items">
+            <li>Family</li>
+            <li>Friends</li>
+            <li>Neighbors</li>
+            <li>Teachers</li>
+            <li>Co-workers</li>
+            <li>Employer</li>
+            <li>Grandparents</li>
+            <li>Mail Carrier</li>
+            <li>Hair Stylist</li>
+            <li>Coaches</li>
+            <li>Pastor / Minister</li>
+            <li class="checklist-items__highlight">&hellip;and don&rsquo;t forget yourself</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Ornamental Divider -->
+    <div class="holiday-rule" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z"/>
+      </svg>
+    </div>
+
+    <!-- Holiday Pricing Section -->
+    <section id="pricing" class="section" aria-labelledby="pricing-heading">
+      <div class="container">
+        <div class="section-header section-header--center">
+          <p class="eyebrow">Holiday Special Pricing</p>
+          <h2 id="pricing-heading" class="section-heading">Simple Sizes, Better Prices in Bulk</h2>
+          <p class="section-lead">
+            Stock up for gifts and gatherings&mdash;volume discounts apply automatically in the
+            order form below as you add boxes.
+          </p>
+        </div>
+
+        <div class="pricing-grid">
+          <!-- 1/2 lb Box -->
+          <article class="price-card">
+            <div class="price-card__header">
+              <div>
+                <h3 class="price-card__size">&frac12; lb. Box</h3>
+                <p class="price-card__tagline">Ideal for individual gifts, neighbors &amp; teachers</p>
+              </div>
+              <span class="price-card__badge">Gift Favorite</span>
+            </div>
+
+            <table class="price-tiers" aria-label="Half pound box pricing tiers">
+              <tbody>
+                <tr>
+                  <th scope="row">Order 1 box</th>
+                  <td>$10.00 <span class="tier-save">each</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">Order 2&ndash;4 boxes</th>
+                  <td>$9.00 <span class="tier-save">save $1/box</span></td>
+                </tr>
+                <tr class="tier-best">
+                  <th scope="row">Order 5 or more</th>
+                  <td>$7.00 <span class="tier-save">save $3/box</span></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="price-card__footer">
+              <span class="price-card__note">8 oz. clear gift container</span>
+              <button
+                type="button"
+                id="quick-add-half"
+                class="btn btn--ghost btn--sm"
+                data-quick-add="half"
+              >
+                + Add &frac12; lb. to Order
+              </button>
+            </div>
+          </article>
+
+          <!-- 1 lb Box -->
+          <article class="price-card price-card--featured">
+            <div class="price-card__header">
+              <div>
+                <h3 class="price-card__size">1 lb. Box</h3>
+                <p class="price-card__tagline">Generous shareable box for families, hosts &amp; offices</p>
+              </div>
+              <span class="price-card__badge">Best Value</span>
+            </div>
+
+            <table class="price-tiers" aria-label="One pound box pricing tiers">
+              <tbody>
+                <tr>
+                  <th scope="row">Order 1 box</th>
+                  <td>$18.00 <span class="tier-save">each</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">Order 2&ndash;4 boxes</th>
+                  <td>$17.00 <span class="tier-save">save $1/box</span></td>
+                </tr>
+                <tr class="tier-best">
+                  <th scope="row">Order 5 or more</th>
+                  <td>$15.00 <span class="tier-save">save $3/box</span></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="price-card__footer">
+              <span class="price-card__note">16 oz. clear gift container</span>
+              <button
+                type="button"
+                id="quick-add-full"
+                class="btn btn--primary btn--sm"
+                data-quick-add="full"
+              >
+                + Add 1 lb. to Order
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <div class="pricing-footnote">
+          <span>
+            <strong>No prepayment needed:</strong> Reserve your boxes now and pay in person via
+            <strong>Venmo</strong> or <strong>Cash</strong> at pickup or local drop-off.
+          </span>
+          <span id="season-deadline-display">Small batches made to order &mdash; reserve early for the holidays.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how-it-works" class="section" aria-labelledby="how-heading">
+      <div class="container">
+        <div class="section-header">
+          <p class="eyebrow">Simple From Start to Sweet</p>
+          <h2 id="how-heading" class="section-heading">How Ordering Works</h2>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-card">
+            <span class="step-card__num">01</span>
+            <h3 class="step-card__title">Submit Your Order</h3>
+            <p class="step-card__text">
+              Pick how many &frac12; lb. and 1 lb. boxes you want below, choose local pickup or
+              drop-off, and let us know if you&rsquo;ll pay with Venmo or cash.
+            </p>
+          </div>
+          <div class="step-card">
+            <span class="step-card__num">02</span>
+            <h3 class="step-card__title">We Confirm &amp; Make It Fresh</h3>
+            <p class="step-card__text">
+              We&rsquo;ll reach out by text or email to confirm your fresh batch and coordinate a
+              pickup or drop-off day that works for you.
+            </p>
+          </div>
+          <div class="step-card">
+            <span class="step-card__num">03</span>
+            <h3 class="step-card__title">Pay in Person</h3>
+            <p class="step-card__text">
+              No online checkout or card fees. Simply pay via Venmo or cash when you swing by or
+              when we drop your toffee off at your door.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ornamental Divider -->
+    <div class="holiday-rule" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2.5c1.1 2.2 2.5 3.6 2.5 5.4 0 1.4-.9 2.5-2 2.8v2.1c1.1-.8 2.4-1.4 3.8-1.4 1.8 0 3.2 1.2 3.2 2.8 0 1.5-1.1 2.5-2.6 2.5-.9 0-1.6-.4-2-.9.6-.2 1-.6 1-1.2 0-.7-.5-1.1-1.2-1.1-1.1 0-1.9.8-2.2 2.1v2.9h2.2v1.5h-2.2V22h-1v-2h-2.2v-1.5h2.2v-2.9c-.3-1.3-1.1-2.1-2.2-2.1-.7 0-1.2.4-1.2 1.1 0 .6.4 1 1 1.2-.4.5-1.1.9-2 .9-1.5 0-2.6-1-2.6-2.5 0-1.6 1.4-2.8 3.2-2.8 1.4 0 2.7.6 3.8 1.4v-2.1c-1.1-.3-2-1.4-2-2.8 0-1.8 1.4-3.2 2.5-5.4z"/>
+      </svg>
+    </div>
+
+    <!-- Order Form Section -->
+    <section id="order" class="section order-section" aria-labelledby="order-heading">
+      <div class="container">
+        <div class="section-header">
+          <p class="eyebrow">Reserve Your Batch</p>
+          <h2 id="order-heading" class="section-heading">Place Your Holiday Toffee Order</h2>
+          <p class="section-lead">
+            Takes under a minute. Volume discounts calculate automatically, and you pay in person
+            via Venmo or cash when we meet.
+          </p>
+        </div>
+
+        <div id="order-layout" class="order-layout">
+          <!-- Left: Order Form -->
+          <form id="toffee-order-form" class="order-panel" novalidate>
+            <div id="form-error-banner" class="form-alert" role="alert" hidden></div>
+
+            <!-- Step 1: Select Boxes -->
+            <div class="form-block">
+              <div class="form-block__legend">
+                <h3 class="form-block__title">Choose Your Boxes</h3>
+                <span class="form-block__step">Step 1 of 4</span>
+              </div>
+
+              <div class="qty-list">
+                <!-- 1/2 lb Row -->
+                <div class="qty-row" id="row-half">
+                  <div class="qty-row__info">
+                    <p class="qty-row__name">&frac12; lb. Almond Toffee Box</p>
+                    <p class="qty-row__meta">1: $10 &middot; 2&ndash;4: $9 ea &middot; 5+: $7 ea</p>
+                    <span id="nudge-half" class="qty-row__nudge"></span>
+                  </div>
+                  <div class="qty-row__controls">
+                    <div class="qty-row__price">
+                      <span id="unit-price-half" class="qty-row__unit">$10.00</span>
+                      <span class="qty-row__each">per box</span>
+                    </div>
+                    <div class="stepper" aria-label="Half pound box quantity">
+                      <button type="button" class="stepper__btn" data-step="half" data-delta="-1" aria-label="Decrease half pound quantity">&minus;</button>
+                      <input
+                        type="number"
+                        id="qty-half"
+                        name="qtyHalf"
+                        class="stepper__input"
+                        min="0"
+                        max="99"
+                        value="0"
+                        inputmode="numeric"
+                        aria-label="Half pound boxes"
+                      />
+                      <button type="button" class="stepper__btn" data-step="half" data-delta="1" aria-label="Increase half pound quantity">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 1 lb Row -->
+                <div class="qty-row" id="row-full">
+                  <div class="qty-row__info">
+                    <p class="qty-row__name">1 lb. Almond Toffee Box</p>
+                    <p class="qty-row__meta">1: $18 &middot; 2&ndash;4: $17 ea &middot; 5+: $15 ea</p>
+                    <span id="nudge-full" class="qty-row__nudge"></span>
+                  </div>
+                  <div class="qty-row__controls">
+                    <div class="qty-row__price">
+                      <span id="unit-price-full" class="qty-row__unit">$18.00</span>
+                      <span class="qty-row__each">per box</span>
+                    </div>
+                    <div class="stepper" aria-label="One pound box quantity">
+                      <button type="button" class="stepper__btn" data-step="full" data-delta="-1" aria-label="Decrease one pound quantity">&minus;</button>
+                      <input
+                        type="number"
+                        id="qty-full"
+                        name="qtyFull"
+                        class="stepper__input"
+                        min="0"
+                        max="99"
+                        value="1"
+                        inputmode="numeric"
+                        aria-label="One pound boxes"
+                      />
+                      <button type="button" class="stepper__btn" data-step="full" data-delta="1" aria-label="Increase one pound quantity">+</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 2: Pickup or Drop-Off -->
+            <div class="form-block">
+              <div class="form-block__legend">
+                <h3 class="form-block__title">Pickup or Drop-Off</h3>
+                <span class="form-block__step">Step 2 of 4</span>
+              </div>
+
+              <div class="choice-grid" role="radiogroup" aria-label="Fulfillment method">
+                <label class="choice-card">
+                  <input type="radio" name="fulfillment" value="pickup" id="fulfillment-pickup" checked />
+                  <span class="choice-card__box">
+                    <span class="choice-card__title">Local Pickup</span>
+                    <span class="choice-card__desc">Swing by to pick up your order. We&rsquo;ll text you the address &amp; time.</span>
+                  </span>
+                </label>
+
+                <label class="choice-card">
+                  <input type="radio" name="fulfillment" value="dropoff" id="fulfillment-dropoff" />
+                  <span class="choice-card__box">
+                    <span class="choice-card__title">Local Drop-Off</span>
+                    <span class="choice-card__desc">We&rsquo;ll bring your fresh toffee directly to you locally.</span>
+                  </span>
+                </label>
+              </div>
+
+              <div id="dropoff-address-panel" class="conditional-panel" hidden>
+                <div class="field">
+                  <label for="customer-address" class="field__label">Drop-Off Address</label>
+                  <input
+                    type="text"
+                    id="customer-address"
+                    name="address"
+                    class="field__control"
+                    placeholder="Street address, apt/unit, city"
+                    autocomplete="street-address"
+                  />
+                  <p class="field__hint">We&rsquo;ll confirm our drop-off window by text before heading over.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 3: Payment Preference -->
+            <div class="form-block">
+              <div class="form-block__legend">
+                <h3 class="form-block__title">How You&rsquo;ll Pay in Person</h3>
+                <span class="form-block__step">Step 3 of 4</span>
+              </div>
+
+              <div class="choice-grid" role="radiogroup" aria-label="In-person payment method">
+                <label class="choice-card">
+                  <input type="radio" name="payment" value="Venmo" id="payment-venmo" checked />
+                  <span class="choice-card__box">
+                    <span class="choice-card__title">Venmo</span>
+                    <span class="choice-card__desc">Quick Venmo transfer at pickup or drop-off.</span>
+                  </span>
+                </label>
+
+                <label class="choice-card">
+                  <input type="radio" name="payment" value="Cash" id="payment-cash" />
+                  <span class="choice-card__box">
+                    <span class="choice-card__title">Cash</span>
+                    <span class="choice-card__desc">Pay cash in person when you receive your toffee.</span>
+                  </span>
+                </label>
+              </div>
+
+              <p class="payment-note">
+                <strong>$0 due today.</strong> Payment is collected in person when you pick up your
+                boxes or when we drop them off.
+              </p>
+            </div>
+
+            <!-- Step 4: Contact Info -->
+            <div class="form-block">
+              <div class="form-block__legend">
+                <h3 class="form-block__title">Your Details</h3>
+                <span class="form-block__step">Step 4 of 4</span>
+              </div>
+
+              <div class="field-grid">
+                <div class="field">
+                  <label for="customer-name" class="field__label">Full Name</label>
+                  <input
+                    type="text"
+                    id="customer-name"
+                    name="name"
+                    class="field__control"
+                    placeholder="Alex Morgan"
+                    autocomplete="name"
+                    required
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="customer-phone" class="field__label">Phone Number</label>
+                  <input
+                    type="tel"
+                    id="customer-phone"
+                    name="phone"
+                    class="field__control"
+                    placeholder="(555) 234-5678"
+                    autocomplete="tel"
+                    required
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="customer-email" class="field__label">
+                    Email <span class="field__optional">(optional)</span>
+                  </label>
+                  <input
+                    type="email"
+                    id="customer-email"
+                    name="email"
+                    class="field__control"
+                    placeholder="you@example.com"
+                    autocomplete="email"
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="preferred-timing" class="field__label">
+                    Preferred Day / Window <span class="field__optional">(optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="preferred-timing"
+                    name="timing"
+                    class="field__control"
+                    placeholder="e.g., This weekend, evenings after 5pm"
+                  />
+                </div>
+
+                <div class="field field--full">
+                  <label for="order-notes" class="field__label">
+                    Notes <span class="field__optional">(optional)</span>
+                  </label>
+                  <textarea
+                    id="order-notes"
+                    name="notes"
+                    class="field__control"
+                    placeholder="Gate code, gift notes, or anything else we should know..."
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" id="submit-order-btn" class="btn btn--burgundy btn--full">
+              Reserve My Toffee Order
+            </button>
+          </form>
+
+          <!-- Right: Live Sticky Order Summary -->
+          <aside class="summary-card" aria-label="Order summary">
+            <div class="summary-card__header">
+              <h3 class="summary-card__title">Order Summary</h3>
+              <span id="summary-box-count" class="summary-card__tag tabular">1 box</span>
+            </div>
+
+            <div id="summary-empty" class="summary-empty" hidden>
+              Select at least one &frac12; lb. or 1 lb. box to see your order total.
+            </div>
+
+            <div id="summary-lines" class="summary-lines"></div>
+
+            <div class="summary-meta">
+              <div class="summary-meta__row">
+                <span class="summary-meta__key">Handoff</span>
+                <span id="summary-fulfillment" class="summary-meta__val">Local Pickup</span>
+              </div>
+              <div class="summary-meta__row">
+                <span class="summary-meta__key">Payment</span>
+                <span id="summary-payment" class="summary-meta__val">Venmo (in person)</span>
+              </div>
+            </div>
+
+            <div class="summary-total">
+              <span class="summary-total__label">Due at Handoff</span>
+              <span id="summary-total" class="summary-total__amount">$18.00</span>
+            </div>
+
+            <p class="summary-card__reassurance">
+              Fresh small-batch almond toffee &middot; Contains dairy, almonds &amp; soy.
+            </p>
+          </aside>
+        </div>
+
+        <!-- Order Confirmation View (replaces form once submitted) -->
+        <div id="order-confirmation" class="confirmation-card" hidden aria-live="polite">
+          <div class="confirmation-card__badge">&#10003; Order Reserved</div>
+          <h3 class="confirmation-card__title">Thank you&mdash;your holiday toffee is on the list!</h3>
+          <p id="confirmation-intro" class="confirmation-card__intro">
+            We&rsquo;ve prepared your itemized order summary below. Send it right over by text or
+            email (or keep it for your records), and we&rsquo;ll coordinate your handoff and in-person
+            payment.
+          </p>
+
+          <div class="receipt-box">
+            <div class="receipt-box__top">
+              <span id="receipt-ref" class="receipt-box__ref">Order #AH-2026-0000</span>
+              <span id="receipt-delivery-status" class="receipt-box__status">Pay in person at handoff</span>
+            </div>
+            <pre id="receipt-text" class="receipt-pre"></pre>
+          </div>
+
+          <div class="confirmation-actions">
+            <button type="button" id="copy-order-btn" class="btn btn--primary">Copy Order Summary</button>
+            <a href="#" id="sms-order-btn" class="btn btn--ghost" hidden>Send via Text</a>
+            <a href="#" id="email-order-btn" class="btn btn--ghost" hidden>Send via Email</a>
+            <button type="button" id="new-order-btn" class="btn btn--subtle">Place Another Order</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Photo Lightbox Modal -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox__dialog">
+      <button type="button" id="lightbox-close" class="lightbox__close" aria-label="Close photo viewer">&times;</button>
+      <div class="lightbox__media">
+        <img id="lightbox-img" src="" alt="" />
+      </div>
+      <div class="lightbox__bar">
+        <p class="lightbox__caption">
+          <strong id="lightbox-title"></strong>
+          <span id="lightbox-desc"></span>
+        </p>
+        <div class="lightbox__controls">
+          <button type="button" id="lightbox-prev" class="btn btn--subtle btn--sm" aria-label="Previous photo">&larr; Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn--subtle btn--sm" aria-label="Next photo">Next &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer__inner">
+        <div class="footer__brand">
+          <img
+            src="assets/images/ashley-harrison-logo.png"
+            alt="Ashley Harrison Fine Chocolates Almond Toffee"
+            class="footer__medallion"
+            width="84"
+            height="60"
+            loading="lazy"
+          />
+          <div>
+            <p class="footer__title">Ashley Harrison Fine Chocolates</p>
+            <p class="footer__sub">Handcrafted Holiday Almond Toffee &middot; Made Fresh in Small Batches</p>
+          </div>
+        </div>
+
+        <nav class="footer__links" aria-label="Footer navigation">
+          <a href="#toffee">The Toffee</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#how-it-works">How It Works</a>
+          <a href="#order">Order Now</a>
+        </nav>
+      </div>
+
+      <div class="footer__bottom">
+        <span>Allergy notice: Contains butter (dairy), almonds (tree nuts), and chocolate (soy lecithin). Homemade in a residential kitchen.</span>
+        <span>&copy; <span id="footer-year">2026</span> Ashley Harrison Fine Chocolates</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
