@@ -8,7 +8,12 @@ const SHOP_CONFIG = {
   venmoHandle: '@Harrison-Brown-1017',
   product: {
     label: '1 lb. Almond Toffee Gift Tin',
-    unitPrice: 25,
+    basePrice: 25,
+    tiers: [
+      { minQty: 5, unitPrice: 18 },
+      { minQty: 2, unitPrice: 20 },
+      { minQty: 1, unitPrice: 25 },
+    ],
   },
 };
 
@@ -39,6 +44,30 @@ const GALLERY_PHOTOS = [
   },
 ];
 
+function getUnitPrice(qty) {
+  for (const tier of SHOP_CONFIG.product.tiers) {
+    if (qty >= tier.minQty) return tier.unitPrice;
+  }
+  return SHOP_CONFIG.product.basePrice;
+}
+
+function getBundleNudge(qty) {
+  if (qty === 1) {
+    return 'Add 1 more tin to drop to $20/tin (2 for $40)';
+  }
+  if (qty >= 2 && qty < 5) {
+    const remaining = 5 - qty;
+    return `Bundle active ($20/tin) — add ${remaining} more for $18/tin`;
+  }
+  return 'Best holiday bundle unlocked ($18/tin)!';
+}
+
+function getFulfillmentLabel(fulfillment) {
+  if (fulfillment === 'dropoff') return 'Local Delivery (Escondido Only)';
+  if (fulfillment === 'shipping') return 'Arrange Shipping (Outside Escondido)';
+  return 'Local Pickup (Escondido)';
+}
+
 function formatMoney(amount) {
   return `$${amount.toFixed(2)}`;
 }
@@ -58,6 +87,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const qtyInput = document.getElementById('qty-tin');
   const qtyDecBtn = document.getElementById('qty-dec');
   const qtyIncBtn = document.getElementById('qty-inc');
+  const unitPriceEl = document.getElementById('unit-price-tin');
+  const nudgeEl = document.getElementById('nudge-tin');
   const presetBtns = document.querySelectorAll('.qty-preset');
   const quickAddTinBtn = document.getElementById('quick-add-tin');
 
@@ -65,13 +96,22 @@ document.addEventListener('DOMContentLoaded', () => {
   const summaryTinCount = document.getElementById('summary-tin-count');
   const summaryLines = document.getElementById('summary-lines');
   const summaryFulfillment = document.getElementById('summary-fulfillment');
+  const summaryShippingRow = document.getElementById('summary-shipping-row');
   const summaryPayment = document.getElementById('summary-payment');
+  const summaryTotalLabel = document.getElementById('summary-total-label');
   const summaryTotal = document.getElementById('summary-total');
+  const summaryReassurance = document.getElementById('summary-reassurance');
 
   const fulfillmentInputs = document.querySelectorAll('input[name="fulfillment"]');
   const paymentInputs = document.querySelectorAll('input[name="payment"]');
+  const paymentVenmoRadio = document.getElementById('payment-venmo');
+  const cashChoiceCard = document.getElementById('cash-choice-card');
+  const paymentNoteEl = document.getElementById('payment-note');
+
   const dropoffPanel = document.getElementById('dropoff-address-panel');
+  const shippingPanel = document.getElementById('shipping-address-panel');
   const addressInput = document.getElementById('customer-address');
+  const shippingAddressInput = document.getElementById('shipping-address');
   const nameInput = document.getElementById('customer-name');
   const phoneInput = document.getElementById('customer-phone');
   const emailInput = document.getElementById('customer-email');
@@ -103,12 +143,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function getOrderState() {
     const qty = sanitizeQty(qtyInput.value);
-    const unitPrice = SHOP_CONFIG.product.unitPrice;
+    const unitPrice = getUnitPrice(qty);
     const total = qty * unitPrice;
+    const baseTotal = qty * SHOP_CONFIG.product.basePrice;
+    const savings = baseTotal - total;
     const fulfillment = document.querySelector('input[name="fulfillment"]:checked')?.value || 'pickup';
+
+    // Shipping orders cannot be paid in cash in person
+    if (fulfillment === 'shipping' && paymentVenmoRadio && !paymentVenmoRadio.checked) {
+      paymentVenmoRadio.checked = true;
+    }
+
     const payment = document.querySelector('input[name="payment"]:checked')?.value || 'Venmo';
 
-    return { qty, unitPrice, total, fulfillment, payment };
+    return { qty, unitPrice, total, savings, fulfillment, payment };
+  }
+
+  function createSummaryLine(labelHtml, valueHtml, extraClass = '') {
+    const row = document.createElement('div');
+    row.className = `summary-line ${extraClass}`.trim();
+
+    const label = document.createElement('span');
+    label.className = 'summary-line__label';
+    label.innerHTML = labelHtml;
+
+    const val = document.createElement('span');
+    val.className = 'summary-line__value';
+    val.innerHTML = valueHtml;
+
+    row.append(label, val);
+    return row;
   }
 
   function renderOrderState() {
@@ -116,6 +180,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     qtyInput.value = String(state.qty);
     qtyDecBtn.disabled = state.qty <= 1;
+
+    if (unitPriceEl) unitPriceEl.textContent = formatMoney(state.unitPrice);
+    if (nudgeEl) nudgeEl.textContent = getBundleNudge(state.qty);
 
     // Highlight matching quick-preset chip
     presetBtns.forEach((btn) => {
@@ -130,36 +197,66 @@ document.addEventListener('DOMContentLoaded', () => {
     // Summary header count
     summaryTinCount.textContent = `${state.qty} ${state.qty === 1 ? 'tin' : 'tins'}`;
 
-    // Summary itemized line
+    // Summary itemized lines
     summaryLines.innerHTML = '';
-    const lineRow = document.createElement('div');
-    lineRow.className = 'summary-line';
+    summaryLines.appendChild(
+      createSummaryLine(
+        `<strong>${state.qty}&times;</strong> 1 lb. Holiday Tin (${formatMoney(state.unitPrice)} ea)`,
+        formatMoney(state.total)
+      )
+    );
 
-    const label = document.createElement('span');
-    label.className = 'summary-line__label';
-    label.innerHTML = `<strong>${state.qty}&times;</strong> 1 lb. Holiday Tin (${formatMoney(state.unitPrice)} ea)`;
-
-    const val = document.createElement('span');
-    val.className = 'summary-line__value';
-    val.textContent = formatMoney(state.total);
-
-    lineRow.append(label, val);
-    summaryLines.appendChild(lineRow);
-
-    // Fulfillment & Payment summary rows
-    const isDropoff = state.fulfillment === 'dropoff';
-    dropoffPanel.hidden = !isDropoff;
-    addressInput.required = isDropoff;
-    if (!isDropoff) {
-      addressInput.classList.remove('is-invalid');
+    if (state.savings > 0) {
+      summaryLines.appendChild(
+        createSummaryLine(
+          'Holiday Bundle Savings',
+          `&minus;${formatMoney(state.savings)}`,
+          'summary-line--savings'
+        )
+      );
     }
 
-    summaryFulfillment.textContent = isDropoff ? 'Local Drop-Off' : 'Local Pickup';
-    summaryPayment.textContent =
-      state.payment === 'Venmo'
+    // Conditional fulfillment panels & payment adjustments
+    const isDropoff = state.fulfillment === 'dropoff';
+    const isShipping = state.fulfillment === 'shipping';
+
+    dropoffPanel.hidden = !isDropoff;
+    addressInput.required = isDropoff;
+    if (!isDropoff) addressInput.classList.remove('is-invalid');
+
+    shippingPanel.hidden = !isShipping;
+    shippingAddressInput.required = isShipping;
+    if (!isShipping) shippingAddressInput.classList.remove('is-invalid');
+
+    if (cashChoiceCard) {
+      cashChoiceCard.hidden = isShipping;
+    }
+
+    if (paymentNoteEl) {
+      paymentNoteEl.innerHTML = isShipping
+        ? '<strong>$0 due today.</strong> Harrison will reach out to arrange your shipping method, exact postage, and Venmo payment before shipping.'
+        : '<strong>$0 due today.</strong> Payment is collected in person when you pick up your tins or when we deliver in Escondido.';
+    }
+
+    summaryFulfillment.textContent = getFulfillmentLabel(state.fulfillment);
+    if (summaryShippingRow) summaryShippingRow.hidden = !isShipping;
+
+    summaryPayment.textContent = isShipping
+      ? `Venmo (${SHOP_CONFIG.venmoHandle}) — once arranged`
+      : state.payment === 'Venmo'
         ? `Venmo (${SHOP_CONFIG.venmoHandle})`
         : 'Cash (in person)';
+
+    if (summaryTotalLabel) {
+      summaryTotalLabel.textContent = isShipping ? 'Toffee Subtotal' : 'Due at Handoff';
+    }
     summaryTotal.textContent = formatMoney(state.total);
+
+    if (summaryReassurance) {
+      summaryReassurance.textContent = isShipping
+        ? 'Plus shipping arranged individually · Contains dairy, almonds & soy.'
+        : 'Fresh small-batch almond toffee · Contains dairy, almonds & soy.';
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -212,7 +309,8 @@ document.addEventListener('DOMContentLoaded', () => {
   fulfillmentInputs.forEach((input) => input.addEventListener('change', renderOrderState));
   paymentInputs.forEach((input) => input.addEventListener('change', renderOrderState));
 
-  [nameInput, phoneInput, addressInput].forEach((input) => {
+  [nameInput, phoneInput, emailInput, addressInput, shippingAddressInput].forEach((input) => {
+    if (!input) return;
     input.addEventListener('input', () => {
       input.classList.remove('is-invalid');
       clearError();
@@ -245,26 +343,40 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function buildReceiptText(order) {
+    const isShipping = order.fulfillment === 'shipping';
     const lines = [
       `${SHOP_CONFIG.businessName} — Holiday Toffee Order`,
       `Order #: ${order.ref}`,
       `Date: ${order.createdAt}`,
       '',
       `Item: ${order.qty}x ${SHOP_CONFIG.product.label} @ ${formatMoney(order.unitPrice)} = ${formatMoney(order.total)}`,
-      `TOTAL DUE IN PERSON: ${formatMoney(order.total)}`,
-      '',
-      `Handoff: ${order.fulfillment === 'dropoff' ? 'Local Drop-Off' : 'Local Pickup'}`,
     ];
 
+    if (order.savings > 0) {
+      lines.push(`Holiday Bundle Savings: -${formatMoney(order.savings)}`);
+    }
+
+    lines.push(
+      isShipping
+        ? `TOFFEE SUBTOTAL: ${formatMoney(order.total)} (+ shipping arranged individually)`
+        : `TOTAL DUE IN PERSON: ${formatMoney(order.total)}`
+    );
+    lines.push('');
+    lines.push(`Handoff: ${getFulfillmentLabel(order.fulfillment)}`);
+
     if (order.fulfillment === 'dropoff' && order.address) {
-      lines.push(`Drop-Off Address: ${order.address}`);
+      lines.push(`Escondido Delivery Address: ${order.address}`);
+    }
+    if (isShipping && order.shippingAddress) {
+      lines.push(`Shipping Destination: ${order.shippingAddress}`);
     }
     if (order.timing) {
       lines.push(`Preferred Day / Window: ${order.timing}`);
     }
 
-    const payLine =
-      order.payment === 'Venmo'
+    const payLine = isShipping
+      ? `Payment: Venmo (${SHOP_CONFIG.venmoHandle}) — arranged with shipping`
+      : order.payment === 'Venmo'
         ? `Payment: Venmo (${SHOP_CONFIG.venmoHandle}) — in person at handoff`
         : 'Payment: Cash — in person at handoff';
     lines.push(payLine);
@@ -327,11 +439,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const phone = phoneInput.value.trim();
     const email = emailInput.value.trim();
     const address = addressInput.value.trim();
+    const shippingAddress = shippingAddressInput.value.trim();
     const timing = timingInput.value.trim();
     const notes = notesInput.value.trim();
 
     if (state.fulfillment === 'dropoff' && address.length < 5) {
-      showError('Please enter your street address for local drop-off.', addressInput);
+      showError('Please enter your Escondido street address for local delivery.', addressInput);
+      return;
+    }
+
+    if (state.fulfillment === 'shipping' && shippingAddress.length < 5) {
+      showError('Please enter your shipping destination (address, city, state & ZIP) so we can arrange shipping.', shippingAddressInput);
       return;
     }
 
@@ -342,7 +460,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const phoneDigits = phone.replace(/\D/g, '');
     if (phoneDigits.length < 7) {
-      showError('Please enter a valid phone number so we can coordinate pickup or drop-off.', phoneInput);
+      showError('Please enter a valid phone number so we can coordinate your order.', phoneInput);
       return;
     }
 
@@ -373,6 +491,7 @@ document.addEventListener('DOMContentLoaded', () => {
       phone,
       email,
       address: state.fulfillment === 'dropoff' ? address : '',
+      shippingAddress: state.fulfillment === 'shipping' ? shippingAddress : '',
       timing,
       notes,
     };
@@ -387,6 +506,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let submittedRemotely = false;
     let apiErrorMessage = '';
     try {
+      const isShipping = order.fulfillment === 'shipping';
       const formData = new FormData();
       formData.append('access_key', SHOP_CONFIG.web3formsKey);
       formData.append(
@@ -397,18 +517,33 @@ document.addEventListener('DOMContentLoaded', () => {
       formData.append('name', order.name);
       formData.append('phone', order.phone);
       formData.append('order_reference', order.ref);
-      formData.append('quantity_1lb_tins', `${order.qty} x 1 lb. Tin ($25 each)`);
-      formData.append('total_due_in_person', formatMoney(order.total));
       formData.append(
-        'handoff_method',
-        order.fulfillment === 'dropoff' ? 'Local Drop-Off' : 'Local Pickup'
+        'quantity_1lb_tins',
+        `${order.qty} x 1 lb. Tin (${formatMoney(order.unitPrice)} each)`
       );
-      formData.append('dropoff_address', order.address || 'N/A (Pickup)');
+      if (order.savings > 0) {
+        formData.append('bundle_savings', `-${formatMoney(order.savings)}`);
+      }
+      formData.append(
+        'toffee_total',
+        isShipping
+          ? `${formatMoney(order.total)} (+ shipping arranged individually)`
+          : `${formatMoney(order.total)} (due in person)`
+      );
+      formData.append('handoff_method', getFulfillmentLabel(order.fulfillment));
+      if (order.address) {
+        formData.append('escondido_delivery_address', order.address);
+      }
+      if (order.shippingAddress) {
+        formData.append('shipping_destination', order.shippingAddress);
+      }
       formData.append(
         'payment_method',
-        order.payment === 'Venmo'
-          ? `Venmo (${SHOP_CONFIG.venmoHandle}) in person`
-          : 'Cash in person'
+        isShipping
+          ? `Venmo (${SHOP_CONFIG.venmoHandle}) — arranged with shipping`
+          : order.payment === 'Venmo'
+            ? `Venmo (${SHOP_CONFIG.venmoHandle}) in person`
+            : 'Cash in person'
       );
       formData.append('preferred_timing', order.timing || 'Not specified');
       formData.append('notes', order.notes || 'None');
@@ -453,7 +588,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     resetCaptcha();
 
-    // If Web3Forms returned a specific actionable error (like captcha/validation), let the user retry inline
     if (apiErrorMessage && /captcha|email|valid|required/i.test(apiErrorMessage)) {
       showError(`Could not submit order: ${apiErrorMessage}. Please try again.`);
       return;
@@ -467,7 +601,13 @@ document.addEventListener('DOMContentLoaded', () => {
     receiptRefEl.textContent = `Order #${order.ref}`;
     receiptTextEl.textContent = receiptText;
 
-    const handoffWord = order.fulfillment === 'dropoff' ? 'drop-off' : 'pickup';
+    const isShipping = order.fulfillment === 'shipping';
+    const handoffPhrase =
+      order.fulfillment === 'dropoff'
+        ? 'Escondido delivery'
+        : isShipping
+          ? 'shipping options and rate'
+          : 'Escondido pickup';
     const paymentDetail =
       order.payment === 'Venmo'
         ? `Venmo (${SHOP_CONFIG.venmoHandle})`
@@ -475,9 +615,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (submittedRemotely) {
       confirmationBadgeEl.textContent = '✓ Order Sent Successfully';
-      receiptStatusEl.textContent = `Sent to ${SHOP_CONFIG.sellerName} · Pay ${formatMoney(order.total)} at handoff`;
-      confirmationIntroEl.textContent =
-        `Thanks, ${order.name}! Your order has been sent directly to ${SHOP_CONFIG.sellerName}. We’ll reach out to ${order.phone} to confirm your batch and ${handoffWord} time. You’ll pay ${formatMoney(order.total)} in person via ${paymentDetail}.`;
+      receiptStatusEl.textContent = isShipping
+        ? `Sent to ${SHOP_CONFIG.sellerName} · Shipping arranged individually`
+        : `Sent to ${SHOP_CONFIG.sellerName} · Pay ${formatMoney(order.total)} at handoff`;
+      confirmationIntroEl.textContent = isShipping
+        ? `Thanks, ${order.name}! Your order has been sent directly to ${SHOP_CONFIG.sellerName}. We’ll reach out to ${order.phone} to confirm your batch and work out the best ${handoffPhrase} along with Venmo payment (${SHOP_CONFIG.venmoHandle}).`
+        : `Thanks, ${order.name}! Your order has been sent directly to ${SHOP_CONFIG.sellerName}. We’ll reach out to ${order.phone} to confirm your batch and ${handoffPhrase} time. You’ll pay ${formatMoney(order.total)} in person via ${paymentDetail}.`;
     } else {
       confirmationBadgeEl.textContent = 'Order Summary Ready';
       receiptStatusEl.textContent = `Please text or email receipt to ${SHOP_CONFIG.sellerName}`;
