@@ -388,9 +388,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const savings = qty * SHOP_CONFIG.product.basePrice - total;
 
     const fulfillment = document.querySelector('input[name="fulfillment"]:checked')?.value || 'pickup';
-    if (fulfillment === 'shipping' && paymentVenmoRadio && !paymentVenmoRadio.checked) {
-      paymentVenmoRadio.checked = true;
-    }
     const payment = document.querySelector('input[name="payment"]:checked')?.value || 'Venmo';
 
     const shippingEst =
@@ -513,11 +510,13 @@ document.addEventListener('DOMContentLoaded', () => {
       renderShippingEstimateBox(state);
     }
 
-    cashChoiceCard.hidden = isShipping;
+    if (cashChoiceCard) {
+      cashChoiceCard.hidden = false;
+    }
 
     paymentNoteEl.innerHTML = isShipping
-      ? '<strong>$0 due today.</strong> Harrison will confirm exact postage and Venmo total before shipping.'
-      : '<strong>$0 due today.</strong> Pay in person at Escondido pickup or delivery.';
+      ? '<strong>$0 due today.</strong> Harrison will confirm exact postage and arrange your Venmo or cash payment before shipping.'
+      : '<strong>$0 due today.</strong> Pay in person via Venmo or cash at Escondido pickup or delivery.';
 
     summaryFulfillment.textContent = getFulfillmentLabel(state.fulfillment);
     summaryShippingRow.hidden = !isShipping;
@@ -528,9 +527,8 @@ document.addEventListener('DOMContentLoaded', () => {
         : 'Enter ZIP / state';
     }
 
-    summaryPayment.textContent = isShipping
-      ? `Venmo (${SHOP_CONFIG.venmoHandle}) — once confirmed`
-      : state.payment === 'Venmo'
+    summaryPayment.textContent =
+      state.payment === 'Venmo'
         ? `Venmo (${SHOP_CONFIG.venmoHandle})`
         : 'Cash (in person)';
 
@@ -670,11 +668,10 @@ document.addEventListener('DOMContentLoaded', () => {
       lines.push(`Preferred Day / Window: ${order.timing}`);
     }
 
-    const payLine = isShipping
-      ? `Payment: Venmo (${SHOP_CONFIG.venmoHandle}) — once shipping is confirmed`
-      : order.payment === 'Venmo'
-        ? `Payment: Venmo (${SHOP_CONFIG.venmoHandle}) — in person at handoff`
-        : 'Payment: Cash — in person at handoff';
+    const payLine =
+      order.payment === 'Venmo'
+        ? `Payment: Venmo (${SHOP_CONFIG.venmoHandle})${isShipping ? ' — once shipping is confirmed' : ' — in person at handoff'}`
+        : `Payment: Cash${isShipping ? ' — arranged before shipping' : ' — in person at handoff'}`;
     lines.push(payLine);
     lines.push('');
     lines.push(`Name: ${order.name}`);
@@ -831,11 +828,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (order.shippingAddress) formData.append('shipping_destination', order.shippingAddress);
       formData.append(
         'payment_method',
-        isShipping
-          ? `Venmo (${SHOP_CONFIG.venmoHandle}) — once shipping is confirmed`
-          : order.payment === 'Venmo'
-            ? `Venmo (${SHOP_CONFIG.venmoHandle}) in person`
-            : 'Cash in person'
+        order.payment === 'Venmo'
+          ? `Venmo (${SHOP_CONFIG.venmoHandle})${isShipping ? ' — once shipping is confirmed' : ' in person'}`
+          : `Cash${isShipping ? ' — arranged before shipping' : ' in person'}`
       );
       formData.append('preferred_timing', order.timing || 'Not specified');
       formData.append('notes', order.notes || 'None');
@@ -910,7 +905,7 @@ document.addEventListener('DOMContentLoaded', () => {
           : `Sent to ${SHOP_CONFIG.sellerName} · Shipping arranged individually`
         : `Sent to ${SHOP_CONFIG.sellerName} · Pay ${formatMoney(order.total)} at handoff`;
       confirmationIntroEl.textContent = isShipping
-        ? `Thanks, ${order.name}! Your order has been sent to ${SHOP_CONFIG.sellerName}. We’ll text you at ${order.phone} to confirm your batch and ${handoffPhrase} before you send Venmo (${SHOP_CONFIG.venmoHandle}).`
+        ? `Thanks, ${order.name}! Your order has been sent to ${SHOP_CONFIG.sellerName}. We’ll text you at ${order.phone} to confirm your batch and ${handoffPhrase}, and arrange your ${paymentDetail} payment.`
         : `Thanks, ${order.name}! Your order has been sent to ${SHOP_CONFIG.sellerName}. We’ll reach out to ${order.phone} to confirm your batch and ${handoffPhrase} time. You’ll pay ${formatMoney(order.total)} in person via ${paymentDetail}.`;
     } else {
       confirmationBadgeEl.textContent = 'Order Summary Ready';
