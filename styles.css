@@ -1826,7 +1826,12 @@ textarea.field__control {
     width: min(100% - 1.75rem, var(--container-max));
   }
 
-  .brand__sub {
+  .brand__sub-desktop {
     display: none;
+  }
+
+  .brand__sub {
+    font-size: 0.62rem;
+    letter-spacing: 0.13em;
   }
 }
