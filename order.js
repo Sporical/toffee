@@ -927,10 +927,13 @@ document.addEventListener('DOMContentLoaded', () => {
     smsOrderBtn.href = `sms:${cleanPhone}?&body=${encodedBody}`;
     emailOrderBtn.href = `mailto:${SHOP_CONFIG.sellerEmail}?subject=${encodedSubject}&body=${encodedBody}`;
 
+    const orderPageIntro = document.getElementById('order-page-intro');
+    if (orderPageIntro) orderPageIntro.hidden = true;
     progressBar.hidden = true;
     orderLayout.hidden = true;
     confirmationCard.hidden = false;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    confirmationCard.focus({ preventScroll: true });
   }
 
   copyOrderBtn.addEventListener('click', async () => {
@@ -957,10 +960,12 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   newOrderBtn.addEventListener('click', () => {
+    const orderPageIntro = document.getElementById('order-page-intro');
     form.reset();
     qtyInput.value = '1';
     resetCaptcha();
     confirmationCard.hidden = true;
+    if (orderPageIntro) orderPageIntro.hidden = false;
     progressBar.hidden = false;
     orderLayout.hidden = false;
     goToStep(1);

@@ -114,6 +114,10 @@ select {
   outline-offset: 3px;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .container {
   width: min(100% - 2.5rem, var(--container-max));
   margin-inline: auto;
@@ -1490,17 +1494,30 @@ textarea.field__control {
 }
 
 /* Order Confirmation View */
+@keyframes confirmFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .confirmation-card {
   padding: clamp(1.75rem, 4vw, 2.5rem);
   border-radius: var(--radius-lg);
-  background: linear-gradient(165deg, hsla(112, 38%, 14%, 0.75) 0%, var(--bg-surface) 55%, hsla(22, 32%, 11%, 0.96) 100%);
+  background: linear-gradient(165deg, hsla(112, 38%, 14%, 0.78) 0%, var(--bg-surface) 55%, hsla(22, 32%, 11%, 0.96) 100%);
   border: 1px solid var(--border-gold);
   box-shadow: var(--shadow-card);
-  max-width: 780px;
+  max-width: 760px;
+  margin-inline: auto;
+  animation: confirmFadeIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.confirmation-card[hidden] {
-  display: none;
+.confirmation-card:focus {
+  outline: none;
 }
 
 .confirmation-card__badge {

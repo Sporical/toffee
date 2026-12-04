@@ -62,7 +62,7 @@
 
   <main class="order-page">
     <div class="container">
-      <div class="order-page__intro">
+      <div id="order-page-intro" class="order-page__intro">
         <p class="eyebrow">Holiday Order</p>
         <h1 class="order-page__title">Reserve Your Toffee</h1>
         <p class="order-page__sub">Four quick steps &mdash; $0 due online.</p>
@@ -384,7 +384,7 @@
       </div>
 
       <!-- Order Confirmation View -->
-      <div id="order-confirmation" class="confirmation-card" hidden aria-live="polite">
+      <div id="order-confirmation" class="confirmation-card" tabindex="-1" hidden aria-live="polite">
         <div id="confirmation-badge" class="confirmation-card__badge">&#10003; Order Sent</div>
         <h2 class="confirmation-card__title">Thank you&mdash;your holiday toffee is on the list!</h2>
         <p id="confirmation-intro" class="confirmation-card__intro"></p>
