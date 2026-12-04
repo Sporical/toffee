@@ -1,5 +1,7 @@
 const SHOP_CONFIG = {
   businessName: 'Ashley Harrison Fine Chocolates',
+  siteDomain: 'ashleyharrisontoffee.com',
+  siteUrl: 'https://ashleyharrisontoffee.com',
   web3formsEndpoint: 'https://api.web3forms.com/submit',
   web3formsKey: '39ffc8d6-f06c-446f-bfee-267c2f4306c8',
   sellerName: 'Harrison',
@@ -633,7 +635,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const est = order.shippingEst;
 
     const lines = [
-      `${SHOP_CONFIG.businessName} — Holiday Toffee Order`,
+      `${SHOP_CONFIG.businessName} (${SHOP_CONFIG.siteDomain}) — Holiday Toffee Order`,
       `Order #: ${order.ref}`,
       `Date: ${order.createdAt}`,
       '',
@@ -796,9 +798,10 @@ document.addEventListener('DOMContentLoaded', () => {
       formData.append('access_key', SHOP_CONFIG.web3formsKey);
       formData.append(
         'subject',
-        `New Toffee Order ${order.ref} — ${order.name} (${order.qty} ${order.qty === 1 ? 'tin' : 'tins'} / ${formatMoney(order.total)})`
+        `New Toffee Order ${order.ref} — ${order.name} (${order.qty} ${order.qty === 1 ? 'tin' : 'tins'} / ${formatMoney(order.total)}) · ${SHOP_CONFIG.siteDomain}`
       );
-      formData.append('from_name', SHOP_CONFIG.businessName);
+      formData.append('from_name', `${SHOP_CONFIG.businessName} (${SHOP_CONFIG.siteDomain})`);
+      formData.append('source_site', SHOP_CONFIG.siteUrl);
       formData.append('name', order.name);
       formData.append('phone', order.phone);
       formData.append('order_reference', order.ref);
