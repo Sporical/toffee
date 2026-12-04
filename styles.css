@@ -1258,6 +1258,75 @@ textarea.field__control {
   display: none;
 }
 
+.shipping-estimate {
+  margin-top: 0.9rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  background: hsla(112, 36%, 15%, 0.42);
+  border: 1px solid var(--border-gold);
+  font-size: 0.84rem;
+}
+
+.shipping-estimate--prompt {
+  background: hsla(18, 40%, 8%, 0.7);
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.shipping-estimate__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+}
+
+.shipping-estimate__label {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.shipping-estimate__label strong {
+  color: var(--text-primary);
+}
+
+.shipping-estimate__cost {
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.shipping-estimate__note {
+  margin: 0.35rem 0 0;
+  font-size: 0.77rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.shipping-estimate__tip {
+  margin: 0.5rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.8rem;
+  color: var(--gold-bright);
+}
+
+.shipping-estimate__tip button {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-left: 0.3rem;
+  color: var(--gold-bright);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.summary-total__amount--range {
+  font-size: 1.85rem;
+}
+
 .form-alert {
   padding: 0.82rem 1rem;
   border-radius: var(--radius-sm);

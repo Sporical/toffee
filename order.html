@@ -194,12 +194,12 @@
                   id="shipping-address"
                   name="shippingAddress"
                   class="field__control"
-                  placeholder="Street address, city, state, ZIP"
+                  placeholder="e.g., 123 Main St, Austin, TX 78701"
                   autocomplete="street-address"
                 />
-                <p class="field__hint">
-                  Shipping method and exact postage are arranged individually based on your order &amp; needs.
-                </p>
+                <div id="shipping-estimate-box" class="shipping-estimate shipping-estimate--prompt" aria-live="polite">
+                  Enter your city, state, or 5-digit ZIP above for an instant shipping estimate.
+                </div>
               </div>
             </div>
 
@@ -346,8 +346,8 @@
               <span id="summary-fulfillment" class="summary-meta__val">Local Pickup (Escondido)</span>
             </div>
             <div class="summary-meta__row" id="summary-shipping-row" hidden>
-              <span class="summary-meta__key">Shipping</span>
-              <span class="summary-meta__val">Arranged individually</span>
+              <span class="summary-meta__key">Est. Shipping</span>
+              <span id="summary-shipping-val" class="summary-meta__val">Enter ZIP / state</span>
             </div>
             <div class="summary-meta__row">
               <span class="summary-meta__key">Payment</span>

@@ -17,6 +17,198 @@ const SHOP_CONFIG = {
   },
 };
 
+/* ==========================================================================
+   USPS Shipping Guestimator (Origin: Escondido, CA — ZIP 920xx)
+   Based on 2026 USPS Ground Advantage & Priority Flat Rate holiday pricing
+   ========================================================================== */
+
+const SHIPPING_ZONES = {
+  socal: {
+    label: 'Southern California',
+    transit: '1–2 business days',
+    baseLow: 10,
+    baseHigh: 13,
+    perExtraLow: 1.5,
+    perExtraHigh: 2.0,
+  },
+  sw: {
+    label: 'Northern CA / Southwest',
+    transit: '2–3 business days',
+    baseLow: 11,
+    baseHigh: 14,
+    perExtraLow: 2.0,
+    perExtraHigh: 2.5,
+  },
+  west: {
+    label: 'Pacific NW / Mountain West',
+    transit: '3–4 business days',
+    baseLow: 12,
+    baseHigh: 15,
+    perExtraLow: 2.5,
+    perExtraHigh: 3.0,
+  },
+  central: {
+    label: 'Midwest / South Central',
+    transit: '3–5 business days',
+    baseLow: 13,
+    baseHigh: 17,
+    perExtraLow: 3.0,
+    perExtraHigh: 3.5,
+  },
+  east: {
+    label: 'East Coast / Southeast',
+    transit: '4–5 business days',
+    baseLow: 14,
+    baseHigh: 18,
+    perExtraLow: 3.5,
+    perExtraHigh: 4.0,
+  },
+  noncontig: {
+    label: 'Alaska / Hawaii / Territories',
+    transit: '4–7 business days',
+    baseLow: 15,
+    baseHigh: 20,
+    perExtraLow: 3.75,
+    perExtraHigh: 4.25,
+  },
+};
+
+const STATE_ZONE_MAP = {
+  CA: 'sw',
+  AZ: 'sw', NV: 'sw', UT: 'sw', NM: 'sw',
+  OR: 'west', WA: 'west', ID: 'west', CO: 'west', WY: 'west', MT: 'west',
+  TX: 'central', OK: 'central', KS: 'central', NE: 'central', SD: 'central', ND: 'central',
+  MN: 'central', IA: 'central', MO: 'central', AR: 'central', LA: 'central',
+  WI: 'central', IL: 'central', MI: 'central', IN: 'central', OH: 'central',
+  KY: 'central', TN: 'central', MS: 'central', AL: 'central',
+  FL: 'east', GA: 'east', SC: 'east', NC: 'east', VA: 'east', WV: 'east',
+  MD: 'east', DE: 'east', DC: 'east', PA: 'east', NJ: 'east', NY: 'east',
+  CT: 'east', RI: 'east', MA: 'east', VT: 'east', NH: 'east', ME: 'east',
+  AK: 'noncontig', HI: 'noncontig', PR: 'noncontig', GU: 'noncontig', VI: 'noncontig',
+};
+
+const STATE_NAMES = {
+  alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', california: 'CA',
+  colorado: 'CO', connecticut: 'CT', delaware: 'DE', florida: 'FL', georgia: 'GA',
+  hawaii: 'HI', idaho: 'ID', illinois: 'IL', indiana: 'IN', iowa: 'IA',
+  kansas: 'KS', kentucky: 'KY', louisiana: 'LA', maine: 'ME', maryland: 'MD',
+  massachusetts: 'MA', michigan: 'MI', minnesota: 'MN', mississippi: 'MS',
+  missouri: 'MO', montana: 'MT', nebraska: 'NE', nevada: 'NV', 'new hampshire': 'NH',
+  'new jersey': 'NJ', 'new mexico': 'NM', 'new york': 'NY', 'north carolina': 'NC',
+  'north dakota': 'ND', ohio: 'OH', oklahoma: 'OK', oregon: 'OR', pennsylvania: 'PA',
+  'rhode island': 'RI', 'south carolina': 'SC', 'south dakota': 'SD', tennessee: 'TN',
+  texas: 'TX', utah: 'UT', vermont: 'VT', virginia: 'VA', washington: 'WA',
+  'west virginia': 'WV', wisconsin: 'WI', wyoming: 'WY', 'puerto rico': 'PR',
+};
+
+function zoneFromZip(zipStr) {
+  const zip = parseInt(zipStr, 10);
+  const p3 = Math.floor(zip / 100);
+  const isEscondido = (zip >= 92025 && zip <= 92033) || zip === 92046;
+
+  if (p3 >= 900 && p3 <= 935) return { key: 'socal', isEscondido };
+  if ((p3 >= 936 && p3 <= 961) || (p3 >= 850 && p3 <= 898)) return { key: 'sw', isEscondido: false };
+  if (p3 >= 967 && p3 <= 969) return { key: 'noncontig', isEscondido: false };
+  if (p3 >= 970 && p3 <= 994) return { key: 'west', isEscondido: false };
+  if (p3 >= 995 && p3 <= 999) return { key: 'noncontig', isEscondido: false };
+  if (p3 >= 800 && p3 <= 847) return { key: 'west', isEscondido: false };
+  if (p3 >= 590 && p3 <= 599) return { key: 'west', isEscondido: false };
+  if (p3 >= 500 && p3 <= 799) return { key: 'central', isEscondido: false };
+  if (p3 >= 10 && p3 <= 499) return { key: 'east', isEscondido: false };
+  if (p3 >= 6 && p3 <= 9) return { key: 'noncontig', isEscondido: false };
+  return null;
+}
+
+function detectDestinationZone(addressRaw) {
+  const text = (addressRaw || '').trim();
+  if (text.length < 2) return null;
+
+  const lower = text.toLowerCase();
+  const mentionsEscondido = /\bescondido\b/.test(lower);
+
+  // 1. Prefer the last 5-digit ZIP code in the address (avoids 5-digit house numbers)
+  const zipMatches = text.match(/\b(\d{5})(?:-\d{4})?\b/g);
+  if (zipMatches && zipMatches.length > 0) {
+    const lastZip = zipMatches[zipMatches.length - 1].slice(0, 5);
+    const matched = zoneFromZip(lastZip);
+    if (matched) {
+      return {
+        ...SHIPPING_ZONES[matched.key],
+        key: matched.key,
+        isEscondido: matched.isEscondido || mentionsEscondido,
+      };
+    }
+  }
+
+  // 2. Check Escondido / SoCal city keywords before general California
+  if (mentionsEscondido) {
+    return { ...SHIPPING_ZONES.socal, key: 'socal', isEscondido: true };
+  }
+  if (/\b(san diego|carlsbad|oceanside|vista|san marcos|encinitas|poway|temecula|los angeles|anaheim|irvine|riverside|santa barbara)\b/.test(lower)) {
+    return { ...SHIPPING_ZONES.socal, key: 'socal', isEscondido: false };
+  }
+
+  // 3. Check full US state names
+  for (const [name, abbr] of Object.entries(STATE_NAMES)) {
+    const pattern = new RegExp(`\\b${name}\\b`);
+    if (pattern.test(lower)) {
+      const key = STATE_ZONE_MAP[abbr];
+      return { ...SHIPPING_ZONES[key], key, isEscondido: false };
+    }
+  }
+
+  // 4. Check 2-letter state codes after a comma or at the end of the address
+  const stateCodeMatch = text.match(/(?:,\s*|\s+)([A-Za-z]{2})\s*$/);
+  if (stateCodeMatch) {
+    const abbr = stateCodeMatch[1].toUpperCase();
+    const key = STATE_ZONE_MAP[abbr];
+    if (key) {
+      return { ...SHIPPING_ZONES[key], key, isEscondido: false };
+    }
+  }
+
+  return null;
+}
+
+function estimateShipping(addressRaw, qty) {
+  const zone = detectDestinationZone(addressRaw);
+  if (!zone) return null;
+
+  const packedLbs = Math.ceil(qty * 1.45 + 0.5);
+  let low = Math.round(zone.baseLow + (qty - 1) * zone.perExtraLow);
+  let high = Math.round(zone.baseHigh + (qty - 1) * zone.perExtraHigh);
+
+  // Cap realistically with 2026 USPS Priority Mail Flat Rate Box tiers
+  if (qty <= 5) {
+    low = Math.min(low, 22);
+    high = Math.min(high, 26);
+  } else if (qty <= 8) {
+    low = Math.min(Math.max(low, 25), 33);
+    high = Math.min(Math.max(high, 30), 37);
+  } else {
+    // Large multi-box orders (9+ tins): ~1 Large Flat Rate per 7 tins
+    const boxes = Math.ceil(qty / 7);
+    low = Math.min(low, boxes * 30);
+    high = Math.min(high, boxes * 36);
+  }
+
+  if (high < low + 3) high = low + 3;
+
+  return {
+    low,
+    high,
+    packedLbs,
+    label: zone.label,
+    transit: zone.transit,
+    isEscondido: zone.isEscondido,
+    rangeText: `$${low} – $${high}`,
+  };
+}
+
+/* ==========================================================================
+   Product Pricing Helpers
+   ========================================================================== */
+
 function getUnitPrice(qty) {
   for (const tier of SHOP_CONFIG.product.tiers) {
     if (qty >= tier.minQty) return tier.unitPrice;
@@ -49,6 +241,10 @@ function sanitizeInt(raw, min, max) {
   return Math.min(parsed, max);
 }
 
+/* ==========================================================================
+   Main Order Page Controller
+   ========================================================================== */
+
 document.addEventListener('DOMContentLoaded', () => {
   const footerYear = document.getElementById('footer-year');
   if (footerYear) footerYear.textContent = String(new Date().getFullYear());
@@ -73,12 +269,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const summaryLines = document.getElementById('summary-lines');
   const summaryFulfillment = document.getElementById('summary-fulfillment');
   const summaryShippingRow = document.getElementById('summary-shipping-row');
+  const summaryShippingVal = document.getElementById('summary-shipping-val');
   const summaryPayment = document.getElementById('summary-payment');
   const summaryTotalLabel = document.getElementById('summary-total-label');
   const summaryTotal = document.getElementById('summary-total');
   const summaryReassurance = document.getElementById('summary-reassurance');
 
   const fulfillmentInputs = document.querySelectorAll('input[name="fulfillment"]');
+  const fulfillmentDropoffRadio = document.getElementById('fulfillment-dropoff');
   const paymentInputs = document.querySelectorAll('input[name="payment"]');
   const paymentVenmoRadio = document.getElementById('payment-venmo');
   const cashChoiceCard = document.getElementById('cash-choice-card');
@@ -86,6 +284,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const dropoffPanel = document.getElementById('dropoff-address-panel');
   const shippingPanel = document.getElementById('shipping-address-panel');
+  const shippingEstimateBox = document.getElementById('shipping-estimate-box');
   const addressInput = document.getElementById('customer-address');
   const shippingAddressInput = document.getElementById('shipping-address');
   const nameInput = document.getElementById('customer-name');
@@ -177,7 +376,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   /* ------------------------------------------------------------------------
-     Order Calculation & Summary Sync
+     Order Calculation, Live Shipping Estimate & Summary Sync
      ------------------------------------------------------------------------ */
 
   function getOrderState() {
@@ -192,7 +391,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const payment = document.querySelector('input[name="payment"]:checked')?.value || 'Venmo';
 
-    return { qty, unitPrice, total, savings, fulfillment, payment };
+    const shippingEst =
+      fulfillment === 'shipping'
+        ? estimateShipping(shippingAddressInput.value, qty)
+        : null;
+
+    return { qty, unitPrice, total, savings, fulfillment, payment, shippingEst };
   }
 
   function createSummaryLine(labelHtml, valueHtml, extraClass = '') {
@@ -209,6 +413,53 @@ document.addEventListener('DOMContentLoaded', () => {
 
     row.append(label, val);
     return row;
+  }
+
+  function renderShippingEstimateBox(state) {
+    if (!shippingEstimateBox) return;
+    const est = state.shippingEst;
+
+    if (!est) {
+      shippingEstimateBox.className = 'shipping-estimate shipping-estimate--prompt';
+      shippingEstimateBox.textContent =
+        'Enter your city, state, or 5-digit ZIP above for an instant shipping estimate.';
+      return;
+    }
+
+    shippingEstimateBox.className = 'shipping-estimate';
+    const estTotalLow = state.total + est.low;
+    const estTotalHigh = state.total + est.high;
+
+    let html = `
+      <div class="shipping-estimate__row">
+        <span class="shipping-estimate__label"><strong>Est. Shipping</strong> (${est.label} &middot; ~${est.packedLbs} lbs)</span>
+        <span class="shipping-estimate__cost">${est.rangeText}</span>
+      </div>
+      <p class="shipping-estimate__note">
+        Est. total with toffee: <strong>$${estTotalLow} &ndash; $${estTotalHigh}</strong> (${est.transit}).
+        Ballpark USPS holiday estimate &mdash; Harrison will confirm exact postage before you pay.
+      </p>
+    `;
+
+    if (est.isEscondido) {
+      html += `
+        <p class="shipping-estimate__tip">
+          Looks like an Escondido address! You qualify for free local delivery.
+          <button type="button" id="switch-to-escondido-btn">Switch to Local Delivery</button>
+        </p>
+      `;
+    }
+
+    shippingEstimateBox.innerHTML = html;
+
+    const switchBtn = document.getElementById('switch-to-escondido-btn');
+    if (switchBtn && fulfillmentDropoffRadio) {
+      switchBtn.addEventListener('click', () => {
+        addressInput.value = shippingAddressInput.value;
+        fulfillmentDropoffRadio.checked = true;
+        renderOrderState();
+      });
+    }
   }
 
   function renderOrderState() {
@@ -256,26 +507,52 @@ document.addEventListener('DOMContentLoaded', () => {
     shippingAddressInput.required = isShipping;
     if (!isShipping) shippingAddressInput.classList.remove('is-invalid');
 
+    if (isShipping) {
+      renderShippingEstimateBox(state);
+    }
+
     cashChoiceCard.hidden = isShipping;
 
     paymentNoteEl.innerHTML = isShipping
-      ? '<strong>$0 due today.</strong> Harrison will reach out to arrange your shipping method, postage, and Venmo payment before shipping.'
+      ? '<strong>$0 due today.</strong> Harrison will confirm exact postage and Venmo total before shipping.'
       : '<strong>$0 due today.</strong> Pay in person at Escondido pickup or delivery.';
 
     summaryFulfillment.textContent = getFulfillmentLabel(state.fulfillment);
     summaryShippingRow.hidden = !isShipping;
 
+    if (isShipping && summaryShippingVal) {
+      summaryShippingVal.textContent = state.shippingEst
+        ? state.shippingEst.rangeText
+        : 'Enter ZIP / state';
+    }
+
     summaryPayment.textContent = isShipping
-      ? `Venmo (${SHOP_CONFIG.venmoHandle}) — once arranged`
+      ? `Venmo (${SHOP_CONFIG.venmoHandle}) — once confirmed`
       : state.payment === 'Venmo'
         ? `Venmo (${SHOP_CONFIG.venmoHandle})`
         : 'Cash (in person)';
 
-    summaryTotalLabel.textContent = isShipping ? 'Toffee Subtotal' : 'Due at Handoff';
-    summaryTotal.textContent = formatMoney(state.total);
-    summaryReassurance.textContent = isShipping
-      ? 'Plus shipping arranged individually · Contains dairy, almonds & soy.'
-      : 'Fresh small-batch almond toffee · Contains dairy, almonds & soy.';
+    if (isShipping && state.shippingEst) {
+      const estLow = state.total + state.shippingEst.low;
+      const estHigh = state.total + state.shippingEst.high;
+      summaryTotalLabel.textContent = 'Est. Total';
+      summaryTotal.textContent = `$${estLow}–$${estHigh}`;
+      summaryTotal.classList.add('summary-total__amount--range');
+      summaryReassurance.textContent =
+        `Includes ${state.shippingEst.rangeText} est. USPS shipping (${state.shippingEst.label}). Exact postage confirmed before payment.`;
+    } else if (isShipping) {
+      summaryTotalLabel.textContent = 'Toffee Subtotal';
+      summaryTotal.textContent = formatMoney(state.total);
+      summaryTotal.classList.remove('summary-total__amount--range');
+      summaryReassurance.textContent =
+        'Plus shipping estimated by your ZIP/state · Contains dairy, almonds & soy.';
+    } else {
+      summaryTotalLabel.textContent = 'Due at Handoff';
+      summaryTotal.textContent = formatMoney(state.total);
+      summaryTotal.classList.remove('summary-total__amount--range');
+      summaryReassurance.textContent =
+        'Fresh small-batch almond toffee · Contains dairy, almonds & soy.';
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -313,7 +590,13 @@ document.addEventListener('DOMContentLoaded', () => {
   fulfillmentInputs.forEach((input) => input.addEventListener('change', renderOrderState));
   paymentInputs.forEach((input) => input.addEventListener('change', renderOrderState));
 
-  [nameInput, phoneInput, emailInput, addressInput, shippingAddressInput].forEach((input) => {
+  shippingAddressInput.addEventListener('input', () => {
+    shippingAddressInput.classList.remove('is-invalid');
+    clearError();
+    renderOrderState();
+  });
+
+  [nameInput, phoneInput, emailInput, addressInput].forEach((input) => {
     input.addEventListener('input', () => {
       input.classList.remove('is-invalid');
       clearError();
@@ -347,6 +630,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function buildReceiptText(order) {
     const isShipping = order.fulfillment === 'shipping';
+    const est = order.shippingEst;
+
     const lines = [
       `${SHOP_CONFIG.businessName} — Holiday Toffee Order`,
       `Order #: ${order.ref}`,
@@ -359,11 +644,17 @@ document.addEventListener('DOMContentLoaded', () => {
       lines.push(`Holiday Bundle Savings: -${formatMoney(order.savings)}`);
     }
 
-    lines.push(
-      isShipping
-        ? `TOFFEE SUBTOTAL: ${formatMoney(order.total)} (+ shipping arranged individually)`
-        : `TOTAL DUE IN PERSON: ${formatMoney(order.total)}`
-    );
+    if (isShipping && est) {
+      lines.push(`Estimated Shipping (${est.label}, ~${est.packedLbs} lbs): ${est.rangeText}`);
+      lines.push(
+        `ESTIMATED TOTAL: $${order.total + est.low} – $${order.total + est.high} (exact postage confirmed before payment)`
+      );
+    } else if (isShipping) {
+      lines.push(`TOFFEE SUBTOTAL: ${formatMoney(order.total)} (+ shipping arranged individually)`);
+    } else {
+      lines.push(`TOTAL DUE IN PERSON: ${formatMoney(order.total)}`);
+    }
+
     lines.push('');
     lines.push(`Handoff: ${getFulfillmentLabel(order.fulfillment)}`);
 
@@ -378,7 +669,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const payLine = isShipping
-      ? `Payment: Venmo (${SHOP_CONFIG.venmoHandle}) — arranged with shipping`
+      ? `Payment: Venmo (${SHOP_CONFIG.venmoHandle}) — once shipping is confirmed`
       : order.payment === 'Venmo'
         ? `Payment: Venmo (${SHOP_CONFIG.venmoHandle}) — in person at handoff`
         : 'Payment: Cash — in person at handoff';
@@ -500,6 +791,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let apiErrorMessage = '';
     try {
       const isShipping = order.fulfillment === 'shipping';
+      const est = order.shippingEst;
       const formData = new FormData();
       formData.append('access_key', SHOP_CONFIG.web3formsKey);
       formData.append(
@@ -517,19 +809,27 @@ document.addEventListener('DOMContentLoaded', () => {
       if (order.savings > 0) {
         formData.append('bundle_savings', `-${formatMoney(order.savings)}`);
       }
-      formData.append(
-        'order_total',
-        isShipping
-          ? `${formatMoney(order.total)} (+ shipping arranged individually)`
-          : `${formatMoney(order.total)} (due in person)`
-      );
+      if (isShipping && est) {
+        formData.append('estimated_shipping', `${est.rangeText} (${est.label}, ~${est.packedLbs} lbs)`);
+        formData.append(
+          'estimated_total',
+          `$${order.total + est.low} – $${order.total + est.high} (exact postage TBD)`
+        );
+      } else {
+        formData.append(
+          'order_total',
+          isShipping
+            ? `${formatMoney(order.total)} (+ shipping arranged individually)`
+            : `${formatMoney(order.total)} (due in person)`
+        );
+      }
       formData.append('handoff_method', getFulfillmentLabel(order.fulfillment));
       if (order.address) formData.append('escondido_delivery_address', order.address);
       if (order.shippingAddress) formData.append('shipping_destination', order.shippingAddress);
       formData.append(
         'payment_method',
         isShipping
-          ? `Venmo (${SHOP_CONFIG.venmoHandle}) — arranged with shipping`
+          ? `Venmo (${SHOP_CONFIG.venmoHandle}) — once shipping is confirmed`
           : order.payment === 'Venmo'
             ? `Venmo (${SHOP_CONFIG.venmoHandle}) in person`
             : 'Cash in person'
@@ -587,11 +887,12 @@ document.addEventListener('DOMContentLoaded', () => {
     receiptTextEl.textContent = receiptText;
 
     const isShipping = order.fulfillment === 'shipping';
+    const est = order.shippingEst;
     const handoffPhrase =
       order.fulfillment === 'dropoff'
         ? 'Escondido delivery'
         : isShipping
-          ? 'shipping options and rate'
+          ? 'exact shipping cost'
           : 'Escondido pickup';
     const paymentDetail =
       order.payment === 'Venmo'
@@ -601,10 +902,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (submittedRemotely) {
       confirmationBadgeEl.textContent = '✓ Order Sent Successfully';
       receiptStatusEl.textContent = isShipping
-        ? `Sent to ${SHOP_CONFIG.sellerName} · Shipping arranged individually`
+        ? est
+          ? `Sent to ${SHOP_CONFIG.sellerName} · Est. total $${order.total + est.low}–$${order.total + est.high}`
+          : `Sent to ${SHOP_CONFIG.sellerName} · Shipping arranged individually`
         : `Sent to ${SHOP_CONFIG.sellerName} · Pay ${formatMoney(order.total)} at handoff`;
       confirmationIntroEl.textContent = isShipping
-        ? `Thanks, ${order.name}! Your order has been sent to ${SHOP_CONFIG.sellerName}. We’ll reach out to ${order.phone} to confirm your batch and work out the best ${handoffPhrase} along with Venmo payment (${SHOP_CONFIG.venmoHandle}).`
+        ? `Thanks, ${order.name}! Your order has been sent to ${SHOP_CONFIG.sellerName}. We’ll text you at ${order.phone} to confirm your batch and ${handoffPhrase} before you send Venmo (${SHOP_CONFIG.venmoHandle}).`
         : `Thanks, ${order.name}! Your order has been sent to ${SHOP_CONFIG.sellerName}. We’ll reach out to ${order.phone} to confirm your batch and ${handoffPhrase} time. You’ll pay ${formatMoney(order.total)} in person via ${paymentDetail}.`;
     } else {
       confirmationBadgeEl.textContent = 'Order Summary Ready';
