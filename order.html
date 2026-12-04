@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order — Ashley Harrison Fine Chocolates</title>
+  <meta
+    name="description"
+    content="Place your holiday order for 1 lb. Ashley Harrison Almond Toffee tins. Bundle discounts, optional $5 gift wrap, Escondido pickup or delivery, and arranged shipping."
+  />
+  <meta name="theme-color" content="#140A06" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="icon" type="image/png" href="assets/images/ashley-harrison-logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Header -->
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a href="index.html" class="brand" aria-label="Back to Ashley Harrison Fine Chocolates">
+        <img
+          src="assets/images/ashley-harrison-logo.png"
+          alt="Ashley Harrison Fine Chocolates emblem"
+          class="brand__medallion"
+          width="68"
+          height="48"
+        />
+        <span class="brand__text">
+          <span class="brand__name">Ashley Harrison</span>
+          <span class="brand__sub">Fine Chocolates &middot; Almond Toffee</span>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="Order navigation">
+        <a href="index.html" class="btn btn--subtle btn--sm">&larr; Back to Shop</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="order-page">
+    <div class="container">
+      <div class="order-page__intro">
+        <p class="eyebrow">Holiday Order</p>
+        <h1 class="order-page__title">Reserve Your Toffee</h1>
+        <p class="order-page__sub">Four quick steps &mdash; $0 due online.</p>
+      </div>
+
+      <!-- Step Progress Indicator -->
+      <ol id="wizard-progress" class="wizard-progress" aria-label="Order progress">
+        <li class="wizard-progress__step is-active" data-step-indicator="1">
+          <span class="wizard-progress__num">1</span>
+          <span>Tins</span>
+        </li>
+        <li class="wizard-progress__step" data-step-indicator="2">
+          <span class="wizard-progress__num">2</span>
+          <span>Delivery</span>
+        </li>
+        <li class="wizard-progress__step" data-step-indicator="3">
+          <span class="wizard-progress__num">3</span>
+          <span>Payment</span>
+        </li>
+        <li class="wizard-progress__step" data-step-indicator="4">
+          <span class="wizard-progress__num">4</span>
+          <span>Details</span>
+        </li>
+      </ol>
+
+      <div id="order-layout" class="order-layout">
+        <!-- Left: Step-by-Step Order Form -->
+        <form
+          id="toffee-order-form"
+          class="order-panel"
+          action="https://api.web3forms.com/submit"
+          method="POST"
+          novalidate
+        >
+          <!-- Honeypot spam guard -->
+          <input type="checkbox" name="botcheck" id="botcheck" style="display: none;" tabindex="-1" autocomplete="off" />
+
+          <div id="form-error-banner" class="form-alert" role="alert" hidden></div>
+
+          <!-- STEP 1: Tins & Gift Wrap -->
+          <section class="wizard-pane" data-step="1" aria-labelledby="step-1-title">
+            <div class="wizard-pane__header">
+              <p class="wizard-pane__eyebrow">Step 1 of 4</p>
+              <h2 id="step-1-title" class="wizard-pane__title">How many 1 lb. tins?</h2>
+            </div>
+
+            <div class="qty-row">
+              <div class="qty-row__info">
+                <p class="qty-row__name">1 lb. Almond Toffee Gift Tin</p>
+                <p class="qty-row__meta">1: $25 &middot; 2&ndash;4: $20/tin &middot; 5+: $18/tin</p>
+                <span id="nudge-tin" class="qty-row__nudge"></span>
+              </div>
+              <div class="qty-row__controls">
+                <div class="qty-row__price">
+                  <span id="unit-price-tin" class="qty-row__unit">$25.00</span>
+                  <span class="qty-row__each">per tin</span>
+                </div>
+                <div class="stepper" aria-label="1 pound tin quantity">
+                  <button type="button" class="stepper__btn" id="qty-dec" aria-label="Decrease tin quantity">&minus;</button>
+                  <input
+                    type="number"
+                    id="qty-tin"
+                    name="qtyTin"
+                    class="stepper__input"
+                    min="1"
+                    max="99"
+                    value="1"
+                    inputmode="numeric"
+                    aria-label="Number of 1 pound tins"
+                  />
+                  <button type="button" class="stepper__btn" id="qty-inc" aria-label="Increase tin quantity">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="qty-presets" role="group" aria-label="Quick quantity presets">
+              <button type="button" class="qty-preset is-selected" data-preset="1">1 Tin ($25)</button>
+              <button type="button" class="qty-preset" data-preset="2">2 Tins ($40)</button>
+              <button type="button" class="qty-preset" data-preset="3">3 Tins ($60)</button>
+              <button type="button" class="qty-preset" data-preset="5">5 Tins ($90)</button>
+            </div>
+
+            <!-- Optional Holiday Gift Wrap (+$5 per tin) -->
+            <div id="gift-wrap-card" class="addon-card">
+              <label class="addon-card__toggle" for="gift-wrap-toggle">
+                <span class="addon-card__left">
+                  <input type="checkbox" id="gift-wrap-toggle" name="giftWrap" class="addon-card__checkbox" />
+                  <span>
+                    <span class="addon-card__title">Add Holiday Gift Wrap</span>
+                    <span class="addon-card__desc">Festively wrapped and ribboned, ready to gift.</span>
+                  </span>
+                </span>
+                <span class="addon-card__price">+$5 / tin</span>
+              </label>
+
+              <div id="gift-wrap-qty-row" class="addon-card__qty" hidden>
+                <span>How many tins wrapped?</span>
+                <div class="stepper" aria-label="Number of gift-wrapped tins">
+                  <button type="button" class="stepper__btn" id="wrap-dec" aria-label="Decrease wrapped tins">&minus;</button>
+                  <input
+                    type="number"
+                    id="wrap-qty"
+                    name="wrapQty"
+                    class="stepper__input"
+                    min="1"
+                    max="99"
+                    value="1"
+                    inputmode="numeric"
+                    aria-label="Wrapped tin count"
+                  />
+                  <button type="button" class="stepper__btn" id="wrap-inc" aria-label="Increase wrapped tins">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="wizard-actions wizard-actions--end">
+              <button type="button" class="btn btn--primary" data-next-step="2">Continue &rarr;</button>
+            </div>
+          </section>
+
+          <!-- STEP 2: Pickup, Escondido Delivery, or Shipping -->
+          <section class="wizard-pane" data-step="2" aria-labelledby="step-2-title" hidden>
+            <div class="wizard-pane__header">
+              <p class="wizard-pane__eyebrow">Step 2 of 4</p>
+              <h2 id="step-2-title" class="wizard-pane__title">Pickup, delivery, or shipping?</h2>
+            </div>
+
+            <div class="choice-grid choice-grid--three" role="radiogroup" aria-label="Fulfillment method">
+              <label class="choice-card">
+                <input type="radio" name="fulfillment" value="pickup" id="fulfillment-pickup" checked />
+                <span class="choice-card__box">
+                  <span class="choice-card__tag">Escondido</span>
+                  <span class="choice-card__title">Local Pickup</span>
+                  <span class="choice-card__desc">Pick up in Escondido. We&rsquo;ll text you the address &amp; time.</span>
+                </span>
+              </label>
+
+              <label class="choice-card">
+                <input type="radio" name="fulfillment" value="dropoff" id="fulfillment-dropoff" />
+                <span class="choice-card__box">
+                  <span class="choice-card__tag">Escondido Only</span>
+                  <span class="choice-card__title">Local Delivery</span>
+                  <span class="choice-card__desc">Drop-off strictly for Escondido, CA residents only.</span>
+                </span>
+              </label>
+
+              <label class="choice-card">
+                <input type="radio" name="fulfillment" value="shipping" id="fulfillment-shipping" />
+                <span class="choice-card__box">
+                  <span class="choice-card__tag">Outside Escondido</span>
+                  <span class="choice-card__title">Arrange Shipping</span>
+                  <span class="choice-card__desc">We&rsquo;ll coordinate shipping &amp; rate based on your order.</span>
+                </span>
+              </label>
+            </div>
+
+            <div id="dropoff-address-panel" class="conditional-panel" hidden>
+              <div class="field">
+                <label for="customer-address" class="field__label">Escondido Delivery Address</label>
+                <input
+                  type="text"
+                  id="customer-address"
+                  name="address"
+                  class="field__control"
+                  placeholder="Street address, apt/unit, Escondido, CA"
+                  autocomplete="street-address"
+                />
+                <p class="field__hint">
+                  <strong>Escondido addresses only.</strong> Outside Escondido? Choose Local Pickup or Arrange Shipping above.
+                </p>
+              </div>
+            </div>
+
+            <div id="shipping-address-panel" class="conditional-panel" hidden>
+              <div class="field">
+                <label for="shipping-address" class="field__label">Shipping Destination (Address, City, State &amp; ZIP)</label>
+                <input
+                  type="text"
+                  id="shipping-address"
+                  name="shippingAddress"
+                  class="field__control"
+                  placeholder="Street address, city, state, ZIP"
+                  autocomplete="street-address"
+                />
+                <p class="field__hint">
+                  Shipping method and exact postage are arranged individually based on your order &amp; needs.
+                </p>
+              </div>
+            </div>
+
+            <div class="wizard-actions">
+              <button type="button" class="btn btn--subtle" data-prev-step="1">&larr; Back</button>
+              <button type="button" class="btn btn--primary" data-next-step="3">Continue &rarr;</button>
+            </div>
+          </section>
+
+          <!-- STEP 3: Payment Preference -->
+          <section class="wizard-pane" data-step="3" aria-labelledby="step-3-title" hidden>
+            <div class="wizard-pane__header">
+              <p class="wizard-pane__eyebrow">Step 3 of 4</p>
+              <h2 id="step-3-title" class="wizard-pane__title">How would you like to pay?</h2>
+            </div>
+
+            <div class="choice-grid" role="radiogroup" aria-label="Payment method">
+              <label class="choice-card">
+                <input type="radio" name="payment" value="Venmo" id="payment-venmo" checked />
+                <span class="choice-card__box">
+                  <span class="choice-card__title">Venmo (@Harrison-Brown-1017)</span>
+                  <span class="choice-card__desc">Pay via Venmo at handoff (or once shipping is arranged).</span>
+                </span>
+              </label>
+
+              <label class="choice-card" id="cash-choice-card">
+                <input type="radio" name="payment" value="Cash" id="payment-cash" />
+                <span class="choice-card__box">
+                  <span class="choice-card__title">Cash (In Person)</span>
+                  <span class="choice-card__desc">Pay cash in person at Escondido pickup or delivery.</span>
+                </span>
+              </label>
+            </div>
+
+            <p id="payment-note" class="payment-note">
+              <strong>$0 due today.</strong> Pay in person at Escondido pickup or delivery.
+            </p>
+
+            <div class="wizard-actions">
+              <button type="button" class="btn btn--subtle" data-prev-step="2">&larr; Back</button>
+              <button type="button" class="btn btn--primary" data-next-step="4">Continue &rarr;</button>
+            </div>
+          </section>
+
+          <!-- STEP 4: Contact Details & Submit -->
+          <section class="wizard-pane" data-step="4" aria-labelledby="step-4-title" hidden>
+            <div class="wizard-pane__header">
+              <p class="wizard-pane__eyebrow">Step 4 of 4</p>
+              <h2 id="step-4-title" class="wizard-pane__title">Where can we reach you?</h2>
+            </div>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="customer-name" class="field__label">Full Name</label>
+                <input
+                  type="text"
+                  id="customer-name"
+                  name="name"
+                  class="field__control"
+                  placeholder="Alex Morgan"
+                  autocomplete="name"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <label for="customer-phone" class="field__label">Phone Number</label>
+                <input
+                  type="tel"
+                  id="customer-phone"
+                  name="phone"
+                  class="field__control"
+                  placeholder="(760) 555-0199"
+                  autocomplete="tel"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <label for="customer-email" class="field__label">
+                  Email <span class="field__optional">(optional)</span>
+                </label>
+                <input
+                  type="email"
+                  id="customer-email"
+                  name="email"
+                  class="field__control"
+                  placeholder="you@example.com"
+                  autocomplete="email"
+                />
+              </div>
+
+              <div class="field">
+                <label for="preferred-timing" class="field__label">
+                  Preferred Day / Window <span class="field__optional">(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  id="preferred-timing"
+                  name="timing"
+                  class="field__control"
+                  placeholder="e.g., This weekend, evenings"
+                />
+              </div>
+
+              <div class="field field--full">
+                <label for="order-notes" class="field__label">
+                  Notes <span class="field__optional">(optional)</span>
+                </label>
+                <textarea
+                  id="order-notes"
+                  name="notes"
+                  class="field__control"
+                  placeholder="Gift wrap tags, gate code, shipping timeline..."
+                ></textarea>
+              </div>
+            </div>
+
+            <div class="captcha-wrap">
+              <div class="h-captcha" data-captcha="true" data-theme="dark"></div>
+            </div>
+
+            <div class="wizard-actions">
+              <button type="button" class="btn btn--subtle" data-prev-step="3">&larr; Back</button>
+              <button type="submit" id="submit-order-btn" class="btn btn--burgundy">
+                Place My Order
+              </button>
+            </div>
+          </section>
+        </form>
+
+        <!-- Right: Live Sticky Order Summary -->
+        <aside class="summary-card" aria-label="Order summary">
+          <div class="summary-card__header">
+            <h3 class="summary-card__title">Order Summary</h3>
+            <span id="summary-tin-count" class="summary-card__tag tabular">1 tin</span>
+          </div>
+
+          <div id="summary-lines" class="summary-lines"></div>
+
+          <div class="summary-meta">
+            <div class="summary-meta__row">
+              <span class="summary-meta__key">Handoff</span>
+              <span id="summary-fulfillment" class="summary-meta__val">Local Pickup (Escondido)</span>
+            </div>
+            <div class="summary-meta__row" id="summary-shipping-row" hidden>
+              <span class="summary-meta__key">Shipping</span>
+              <span class="summary-meta__val">Arranged individually</span>
+            </div>
+            <div class="summary-meta__row">
+              <span class="summary-meta__key">Payment</span>
+              <span id="summary-payment" class="summary-meta__val">Venmo (@Harrison-Brown-1017)</span>
+            </div>
+          </div>
+
+          <div class="summary-total">
+            <span id="summary-total-label" class="summary-total__label">Due at Handoff</span>
+            <span id="summary-total" class="summary-total__amount">$25.00</span>
+          </div>
+
+          <p id="summary-reassurance" class="summary-card__reassurance">
+            Fresh small-batch almond toffee &middot; Contains dairy, almonds &amp; soy.
+          </p>
+        </aside>
+      </div>
+
+      <!-- Order Confirmation View -->
+      <div id="order-confirmation" class="confirmation-card" hidden aria-live="polite">
+        <div id="confirmation-badge" class="confirmation-card__badge">&#10003; Order Sent</div>
+        <h2 class="confirmation-card__title">Thank you&mdash;your holiday toffee is on the list!</h2>
+        <p id="confirmation-intro" class="confirmation-card__intro"></p>
+
+        <div class="receipt-box">
+          <div class="receipt-box__top">
+            <span id="receipt-ref" class="receipt-box__ref">Order #AH-2026-0000</span>
+            <span id="receipt-delivery-status" class="receipt-box__status">Pay at handoff</span>
+          </div>
+          <pre id="receipt-text" class="receipt-pre"></pre>
+        </div>
+
+        <div class="confirmation-actions">
+          <button type="button" id="copy-order-btn" class="btn btn--primary">Copy Receipt</button>
+          <a href="#" id="sms-order-btn" class="btn btn--ghost">Text Harrison (760-207-8350)</a>
+          <a href="#" id="email-order-btn" class="btn btn--ghost">Email Harrison</a>
+          <button type="button" id="new-order-btn" class="btn btn--subtle">Place Another Order</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Minimal Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer__inner">
+        <div class="footer__brand">
+          <img
+            src="assets/images/ashley-harrison-logo.png"
+            alt="Ashley Harrison Fine Chocolates"
+            class="footer__medallion"
+            width="76"
+            height="54"
+            loading="lazy"
+          />
+          <div>
+            <p class="footer__title">Ashley Harrison Fine Chocolates</p>
+            <p class="footer__contact">
+              Escondido, CA &middot; <a href="tel:7602078350">760-207-8350</a> &middot;
+              <a href="mailto:harrisonpederbrown@gmail.com">harrisonpederbrown@gmail.com</a>
+            </p>
+          </div>
+        </div>
+
+        <nav class="footer__links" aria-label="Footer navigation">
+          <a href="index.html">Back to Shop</a>
+        </nav>
+      </div>
+
+      <div class="footer__bottom">
+        <span>Contains butter (dairy), almonds (tree nuts), and chocolate (soy lecithin). Homemade in a residential kitchen.</span>
+        <span>&copy; <span id="footer-year">2026</span> Ashley Harrison Fine Chocolates</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://web3forms.com/client/script.js" async defer></script>
+  <script src="order.js"></script>
+</body>
+</html>

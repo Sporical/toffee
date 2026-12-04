@@ -6,6 +6,7 @@ const SHOP_CONFIG = {
   sellerPhone: '760-207-8350',
   sellerEmail: 'harrisonpederbrown@gmail.com',
   venmoHandle: '@Harrison-Brown-1017',
+  giftWrapPrice: 5,
   product: {
     label: '1 lb. Almond Toffee Gift Tin',
     basePrice: 25,
@@ -17,33 +18,6 @@ const SHOP_CONFIG = {
   },
 };
 
-const GALLERY_PHOTOS = [
-  {
-    src: 'assets/images/toffee-closeup-layers.jpg',
-    alt: 'Close-up cross section of two thick pieces of golden almond buttercrunch toffee coated in chocolate and crushed almonds',
-    title: 'Thick Buttercrunch Center',
-    desc: 'Slow-cooked sweet cream butter and caramelized sugar packed edge-to-edge with crunchy roasted almonds inside every bite.',
-  },
-  {
-    src: 'assets/images/toffee-skillet-stack.jpg',
-    alt: 'Stacked thick squares of dark chocolate almond toffee coated generously with finely chopped roasted almonds',
-    title: 'Rich Chocolate & Roasted Almond Crust',
-    desc: 'Enrobed on both sides in smooth chocolate and finished with a generous coat of finely chopped toasted almonds.',
-  },
-  {
-    src: 'assets/images/toffee-skillet-overhead.jpg',
-    alt: 'Overhead view of generous hand-cut chocolate almond toffee pieces piled in a small cast-iron skillet',
-    title: 'Generous Hand-Broken Slabs',
-    desc: 'Poured and broken by hand into hearty, shareable pieces — weighed honestly to a full pound per tin.',
-  },
-  {
-    src: 'assets/images/toffee-skillet-almonds.jpg',
-    alt: 'Chocolate almond toffee arranged beside whole roasted almonds on warm vintage linen',
-    title: 'Mouth-Watering & Gift Ready',
-    desc: 'Packed fresh in 1 lb. holiday tins finished with our gold Ashley Harrison seal, ready for gifting.',
-  },
-];
-
 function getUnitPrice(qty) {
   for (const tier of SHOP_CONFIG.product.tiers) {
     if (qty >= tier.minQty) return tier.unitPrice;
@@ -52,9 +26,7 @@ function getUnitPrice(qty) {
 }
 
 function getBundleNudge(qty) {
-  if (qty === 1) {
-    return 'Add 1 more tin to drop to $20/tin (2 for $40)';
-  }
+  if (qty === 1) return 'Add 1 more tin to drop to $20/tin (2 for $40)';
   if (qty >= 2 && qty < 5) {
     const remaining = 5 - qty;
     return `Bundle active ($20/tin) — add ${remaining} more for $18/tin`;
@@ -72,17 +44,24 @@ function formatMoney(amount) {
   return `$${amount.toFixed(2)}`;
 }
 
-function sanitizeQty(raw) {
+function sanitizeInt(raw, min, max) {
   const parsed = parseInt(raw, 10);
-  if (Number.isNaN(parsed) || parsed < 1) return 1;
-  return Math.min(parsed, 99);
+  if (Number.isNaN(parsed) || parsed < min) return min;
+  return Math.min(parsed, max);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  const footerYear = document.getElementById('footer-year');
+  if (footerYear) footerYear.textContent = String(new Date().getFullYear());
+
   const form = document.getElementById('toffee-order-form');
   const orderLayout = document.getElementById('order-layout');
+  const progressBar = document.getElementById('wizard-progress');
   const confirmationCard = document.getElementById('order-confirmation');
   const errorBanner = document.getElementById('form-error-banner');
+
+  const panes = document.querySelectorAll('.wizard-pane');
+  const progressSteps = document.querySelectorAll('[data-step-indicator]');
 
   const qtyInput = document.getElementById('qty-tin');
   const qtyDecBtn = document.getElementById('qty-dec');
@@ -90,9 +69,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const unitPriceEl = document.getElementById('unit-price-tin');
   const nudgeEl = document.getElementById('nudge-tin');
   const presetBtns = document.querySelectorAll('.qty-preset');
-  const quickAddTinBtn = document.getElementById('quick-add-tin');
 
-  const navOrderCount = document.getElementById('nav-order-count');
+  const giftWrapCard = document.getElementById('gift-wrap-card');
+  const giftWrapToggle = document.getElementById('gift-wrap-toggle');
+  const giftWrapQtyRow = document.getElementById('gift-wrap-qty-row');
+  const wrapQtyInput = document.getElementById('wrap-qty');
+  const wrapDecBtn = document.getElementById('wrap-dec');
+  const wrapIncBtn = document.getElementById('wrap-inc');
+
   const summaryTinCount = document.getElementById('summary-tin-count');
   const summaryLines = document.getElementById('summary-lines');
   const summaryFulfillment = document.getElementById('summary-fulfillment');
@@ -130,33 +114,113 @@ document.addEventListener('DOMContentLoaded', () => {
   const emailOrderBtn = document.getElementById('email-order-btn');
   const newOrderBtn = document.getElementById('new-order-btn');
 
-  const footerYear = document.getElementById('footer-year');
-  if (footerYear) {
-    footerYear.textContent = String(new Date().getFullYear());
-  }
-
+  let currentStep = 1;
+  let wrapMatchesQty = true;
   let lastReceiptText = '';
 
   /* ------------------------------------------------------------------------
-     Order Calculation & Live UI Sync
+     Step Navigation
+     ------------------------------------------------------------------------ */
+
+  function goToStep(stepNum) {
+    currentStep = Math.max(1, Math.min(4, stepNum));
+    clearError();
+
+    panes.forEach((pane) => {
+      pane.hidden = parseInt(pane.dataset.step, 10) !== currentStep;
+    });
+
+    progressSteps.forEach((el) => {
+      const idx = parseInt(el.dataset.stepIndicator, 10);
+      el.classList.toggle('is-active', idx === currentStep);
+      el.classList.toggle('is-done', idx < currentStep);
+      if (idx === currentStep) {
+        el.setAttribute('aria-current', 'step');
+      } else {
+        el.removeAttribute('aria-current');
+      }
+    });
+
+    renderOrderState();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function validateStep(stepNum) {
+    clearError();
+    const state = getOrderState();
+
+    if (stepNum === 2) {
+      if (state.fulfillment === 'dropoff' && addressInput.value.trim().length < 5) {
+        showError('Please enter your Escondido street address for local delivery.', addressInput);
+        return false;
+      }
+      if (state.fulfillment === 'shipping' && shippingAddressInput.value.trim().length < 5) {
+        showError('Please enter your shipping destination (address, city, state & ZIP).', shippingAddressInput);
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  document.querySelectorAll('[data-next-step]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!validateStep(currentStep)) return;
+      goToStep(parseInt(btn.dataset.nextStep, 10));
+    });
+  });
+
+  document.querySelectorAll('[data-prev-step]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      goToStep(parseInt(btn.dataset.prevStep, 10));
+    });
+  });
+
+  progressSteps.forEach((stepEl) => {
+    stepEl.addEventListener('click', () => {
+      const target = parseInt(stepEl.dataset.stepIndicator, 10);
+      if (target < currentStep) {
+        goToStep(target);
+      }
+    });
+  });
+
+  /* ------------------------------------------------------------------------
+     Order Calculation & Summary Sync
      ------------------------------------------------------------------------ */
 
   function getOrderState() {
-    const qty = sanitizeQty(qtyInput.value);
+    const qty = sanitizeInt(qtyInput.value, 1, 99);
     const unitPrice = getUnitPrice(qty);
-    const total = qty * unitPrice;
-    const baseTotal = qty * SHOP_CONFIG.product.basePrice;
-    const savings = baseTotal - total;
-    const fulfillment = document.querySelector('input[name="fulfillment"]:checked')?.value || 'pickup';
+    const toffeeSubtotal = qty * unitPrice;
+    const savings = qty * SHOP_CONFIG.product.basePrice - toffeeSubtotal;
 
-    // Shipping orders cannot be paid in cash in person
+    const giftWrapEnabled = Boolean(giftWrapToggle && giftWrapToggle.checked);
+    let wrapQty = 0;
+    if (giftWrapEnabled) {
+      wrapQty = wrapMatchesQty ? qty : sanitizeInt(wrapQtyInput.value, 1, qty);
+    }
+    const giftWrapTotal = wrapQty * SHOP_CONFIG.giftWrapPrice;
+    const total = toffeeSubtotal + giftWrapTotal;
+
+    const fulfillment = document.querySelector('input[name="fulfillment"]:checked')?.value || 'pickup';
     if (fulfillment === 'shipping' && paymentVenmoRadio && !paymentVenmoRadio.checked) {
       paymentVenmoRadio.checked = true;
     }
-
     const payment = document.querySelector('input[name="payment"]:checked')?.value || 'Venmo';
 
-    return { qty, unitPrice, total, savings, fulfillment, payment };
+    return {
+      qty,
+      unitPrice,
+      toffeeSubtotal,
+      savings,
+      giftWrapEnabled,
+      wrapQty,
+      giftWrapTotal,
+      total,
+      fulfillment,
+      payment,
+    };
   }
 
   function createSummaryLine(labelHtml, valueHtml, extraClass = '') {
@@ -180,31 +244,42 @@ document.addEventListener('DOMContentLoaded', () => {
 
     qtyInput.value = String(state.qty);
     qtyDecBtn.disabled = state.qty <= 1;
+    unitPriceEl.textContent = formatMoney(state.unitPrice);
+    nudgeEl.textContent = getBundleNudge(state.qty);
 
-    if (unitPriceEl) unitPriceEl.textContent = formatMoney(state.unitPrice);
-    if (nudgeEl) nudgeEl.textContent = getBundleNudge(state.qty);
-
-    // Highlight matching quick-preset chip
     presetBtns.forEach((btn) => {
-      const presetVal = parseInt(btn.dataset.preset, 10);
-      btn.classList.toggle('is-selected', presetVal === state.qty);
+      btn.classList.toggle('is-selected', parseInt(btn.dataset.preset, 10) === state.qty);
     });
 
-    // Navbar count badge
-    navOrderCount.textContent = String(state.qty);
-    navOrderCount.hidden = false;
+    // Gift wrap UI sync
+    giftWrapCard.classList.toggle('is-active', state.giftWrapEnabled);
+    giftWrapQtyRow.hidden = !(state.giftWrapEnabled && state.qty > 1);
+    if (state.giftWrapEnabled) {
+      wrapQtyInput.max = String(state.qty);
+      wrapQtyInput.value = String(state.wrapQty);
+      wrapDecBtn.disabled = state.wrapQty <= 1;
+      wrapIncBtn.disabled = state.wrapQty >= state.qty;
+    }
 
-    // Summary header count
+    // Summary header & itemized lines
     summaryTinCount.textContent = `${state.qty} ${state.qty === 1 ? 'tin' : 'tins'}`;
-
-    // Summary itemized lines
     summaryLines.innerHTML = '';
+
     summaryLines.appendChild(
       createSummaryLine(
-        `<strong>${state.qty}&times;</strong> 1 lb. Holiday Tin (${formatMoney(state.unitPrice)} ea)`,
-        formatMoney(state.total)
+        `<strong>${state.qty}&times;</strong> 1 lb. Tin (${formatMoney(state.unitPrice)} ea)`,
+        formatMoney(state.toffeeSubtotal)
       )
     );
+
+    if (state.giftWrapEnabled && state.wrapQty > 0) {
+      summaryLines.appendChild(
+        createSummaryLine(
+          `<strong>${state.wrapQty}&times;</strong> Holiday Gift Wrap ($5 ea)`,
+          formatMoney(state.giftWrapTotal)
+        )
+      );
+    }
 
     if (state.savings > 0) {
       summaryLines.appendChild(
@@ -216,7 +291,7 @@ document.addEventListener('DOMContentLoaded', () => {
       );
     }
 
-    // Conditional fulfillment panels & payment adjustments
+    // Conditional fulfillment & payment UI
     const isDropoff = state.fulfillment === 'dropoff';
     const isShipping = state.fulfillment === 'shipping';
 
@@ -228,18 +303,14 @@ document.addEventListener('DOMContentLoaded', () => {
     shippingAddressInput.required = isShipping;
     if (!isShipping) shippingAddressInput.classList.remove('is-invalid');
 
-    if (cashChoiceCard) {
-      cashChoiceCard.hidden = isShipping;
-    }
+    cashChoiceCard.hidden = isShipping;
 
-    if (paymentNoteEl) {
-      paymentNoteEl.innerHTML = isShipping
-        ? '<strong>$0 due today.</strong> Harrison will reach out to arrange your shipping method, exact postage, and Venmo payment before shipping.'
-        : '<strong>$0 due today.</strong> Payment is collected in person when you pick up your tins or when we deliver in Escondido.';
-    }
+    paymentNoteEl.innerHTML = isShipping
+      ? '<strong>$0 due today.</strong> Harrison will reach out to arrange your shipping method, postage, and Venmo payment before shipping.'
+      : '<strong>$0 due today.</strong> Pay in person at Escondido pickup or delivery.';
 
     summaryFulfillment.textContent = getFulfillmentLabel(state.fulfillment);
-    if (summaryShippingRow) summaryShippingRow.hidden = !isShipping;
+    summaryShippingRow.hidden = !isShipping;
 
     summaryPayment.textContent = isShipping
       ? `Venmo (${SHOP_CONFIG.venmoHandle}) — once arranged`
@@ -247,30 +318,25 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `Venmo (${SHOP_CONFIG.venmoHandle})`
         : 'Cash (in person)';
 
-    if (summaryTotalLabel) {
-      summaryTotalLabel.textContent = isShipping ? 'Toffee Subtotal' : 'Due at Handoff';
-    }
+    summaryTotalLabel.textContent = isShipping ? 'Order Subtotal' : 'Due at Handoff';
     summaryTotal.textContent = formatMoney(state.total);
-
-    if (summaryReassurance) {
-      summaryReassurance.textContent = isShipping
-        ? 'Plus shipping arranged individually · Contains dairy, almonds & soy.'
-        : 'Fresh small-batch almond toffee · Contains dairy, almonds & soy.';
-    }
+    summaryReassurance.textContent = isShipping
+      ? 'Plus shipping arranged individually · Contains dairy, almonds & soy.'
+      : 'Fresh small-batch almond toffee · Contains dairy, almonds & soy.';
   }
 
   /* ------------------------------------------------------------------------
-     Stepper, Presets, Quick-Add & Radio Events
+     Step 1 & Input Event Listeners
      ------------------------------------------------------------------------ */
 
   qtyDecBtn.addEventListener('click', () => {
-    qtyInput.value = String(sanitizeQty(parseInt(qtyInput.value, 10) - 1));
+    qtyInput.value = String(sanitizeInt(parseInt(qtyInput.value, 10) - 1, 1, 99));
     clearError();
     renderOrderState();
   });
 
   qtyIncBtn.addEventListener('click', () => {
-    qtyInput.value = String(sanitizeQty(parseInt(qtyInput.value, 10) + 1));
+    qtyInput.value = String(sanitizeInt(parseInt(qtyInput.value, 10) + 1, 1, 99));
     clearError();
     renderOrderState();
   });
@@ -291,26 +357,41 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  if (quickAddTinBtn) {
-    quickAddTinBtn.addEventListener('click', () => {
-      if (!confirmationCard.hidden) {
-        confirmationCard.hidden = true;
-        orderLayout.hidden = false;
-        qtyInput.value = '1';
-      } else {
-        qtyInput.value = String(sanitizeQty(parseInt(qtyInput.value, 10) + 1));
-      }
-      clearError();
-      renderOrderState();
-      document.getElementById('order').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  }
+  giftWrapToggle.addEventListener('change', () => {
+    wrapMatchesQty = true;
+    renderOrderState();
+  });
+
+  wrapDecBtn.addEventListener('click', () => {
+    const qty = sanitizeInt(qtyInput.value, 1, 99);
+    const next = sanitizeInt(parseInt(wrapQtyInput.value, 10) - 1, 1, qty);
+    wrapMatchesQty = next === qty;
+    wrapQtyInput.value = String(next);
+    renderOrderState();
+  });
+
+  wrapIncBtn.addEventListener('click', () => {
+    const qty = sanitizeInt(qtyInput.value, 1, 99);
+    const next = sanitizeInt(parseInt(wrapQtyInput.value, 10) + 1, 1, qty);
+    wrapMatchesQty = next === qty;
+    wrapQtyInput.value = String(next);
+    renderOrderState();
+  });
+
+  wrapQtyInput.addEventListener('input', () => {
+    if (wrapQtyInput.value === '') return;
+    const qty = sanitizeInt(qtyInput.value, 1, 99);
+    const val = sanitizeInt(wrapQtyInput.value, 1, qty);
+    wrapMatchesQty = val === qty;
+    renderOrderState();
+  });
+
+  wrapQtyInput.addEventListener('blur', renderOrderState);
 
   fulfillmentInputs.forEach((input) => input.addEventListener('change', renderOrderState));
   paymentInputs.forEach((input) => input.addEventListener('change', renderOrderState));
 
   [nameInput, phoneInput, emailInput, addressInput, shippingAddressInput].forEach((input) => {
-    if (!input) return;
     input.addEventListener('input', () => {
       input.classList.remove('is-invalid');
       clearError();
@@ -318,7 +399,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   /* ------------------------------------------------------------------------
-     Validation & Web3Forms Submission
+     Validation, Receipt & Web3Forms Submission
      ------------------------------------------------------------------------ */
 
   function showError(message, focusEl) {
@@ -349,16 +430,19 @@ document.addEventListener('DOMContentLoaded', () => {
       `Order #: ${order.ref}`,
       `Date: ${order.createdAt}`,
       '',
-      `Item: ${order.qty}x ${SHOP_CONFIG.product.label} @ ${formatMoney(order.unitPrice)} = ${formatMoney(order.total)}`,
+      `Toffee: ${order.qty}x ${SHOP_CONFIG.product.label} @ ${formatMoney(order.unitPrice)} = ${formatMoney(order.toffeeSubtotal)}`,
     ];
 
+    if (order.giftWrapEnabled && order.wrapQty > 0) {
+      lines.push(`Holiday Gift Wrap: ${order.wrapQty} tin${order.wrapQty === 1 ? '' : 's'} @ $5.00 = ${formatMoney(order.giftWrapTotal)}`);
+    }
     if (order.savings > 0) {
       lines.push(`Holiday Bundle Savings: -${formatMoney(order.savings)}`);
     }
 
     lines.push(
       isShipping
-        ? `TOFFEE SUBTOTAL: ${formatMoney(order.total)} (+ shipping arranged individually)`
+        ? `ORDER SUBTOTAL: ${formatMoney(order.total)} (+ shipping arranged individually)`
         : `TOTAL DUE IN PERSON: ${formatMoney(order.total)}`
     );
     lines.push('');
@@ -383,12 +467,8 @@ document.addEventListener('DOMContentLoaded', () => {
     lines.push('');
     lines.push(`Name: ${order.name}`);
     lines.push(`Phone: ${order.phone}`);
-    if (order.email) {
-      lines.push(`Email: ${order.email}`);
-    }
-    if (order.notes) {
-      lines.push(`Notes: ${order.notes}`);
-    }
+    if (order.email) lines.push(`Email: ${order.email}`);
+    if (order.notes) lines.push(`Notes: ${order.notes}`);
 
     return lines.join('\n');
   }
@@ -400,7 +480,7 @@ document.addEventListener('DOMContentLoaded', () => {
       existing.unshift(order);
       localStorage.setItem(storageKey, JSON.stringify(existing.slice(0, 25)));
     } catch {
-      // Ignore storage quota or private-browsing errors
+      // Ignore storage errors
     }
   }
 
@@ -412,7 +492,7 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         window.hcaptcha.reset();
       } catch {
-        // Ignore if widget is not yet initialized
+        // Ignore if not initialized
       }
     }
   }
@@ -421,12 +501,18 @@ document.addEventListener('DOMContentLoaded', () => {
     event.preventDefault();
     clearError();
 
-    // Layer 1: Hidden honeypot & instant-bot time trap (< 2s after page load)
+    // Prevent Enter key in earlier steps from prematurely submitting
+    if (currentStep < 4) {
+      if (validateStep(currentStep)) goToStep(currentStep + 1);
+      return;
+    }
+
+    // Layer 1: Honeypot & instant-bot speed trap
     if ((botcheckInput && botcheckInput.checked) || Date.now() - pageLoadedAt < 2000) {
       return;
     }
 
-    // Layer 2: Short cooldown to prevent duplicate or rapid spam submissions
+    // Layer 2: 30s repeat-submission cooldown
     const now = Date.now();
     if (lastSubmittedAt && now - lastSubmittedAt < 30000) {
       const waitSec = Math.ceil((30000 - (now - lastSubmittedAt)) / 1000);
@@ -443,23 +529,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const timing = timingInput.value.trim();
     const notes = notesInput.value.trim();
 
-    if (state.fulfillment === 'dropoff' && address.length < 5) {
-      showError('Please enter your Escondido street address for local delivery.', addressInput);
-      return;
-    }
-
-    if (state.fulfillment === 'shipping' && shippingAddress.length < 5) {
-      showError('Please enter your shipping destination (address, city, state & ZIP) so we can arrange shipping.', shippingAddressInput);
-      return;
-    }
-
     if (name.length < 2) {
       showError('Please enter your name so we know who the order is for.', nameInput);
       return;
     }
 
-    const phoneDigits = phone.replace(/\D/g, '');
-    if (phoneDigits.length < 7) {
+    if (phone.replace(/\D/g, '').length < 7) {
       showError('Please enter a valid phone number so we can coordinate your order.', phoneInput);
       return;
     }
@@ -469,11 +544,11 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    // Layer 3: Web3Forms hCaptcha verification
+    // Layer 3: Web3Forms hCaptcha check
     const captchaField = form.querySelector('textarea[name="h-captcha-response"]');
     const hCaptchaToken = captchaField ? captchaField.value.trim() : '';
     if (captchaField && !hCaptchaToken) {
-      showError('Please complete the quick human verification checkbox before placing your order.');
+      showError('Please complete the human verification checkbox before placing your order.');
       return;
     }
 
@@ -501,7 +576,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     submitBtn.disabled = true;
     const originalLabel = submitBtn.textContent;
-    submitBtn.textContent = 'Sending Your Order...';
+    submitBtn.textContent = 'Sending Order...';
 
     let submittedRemotely = false;
     let apiErrorMessage = '';
@@ -521,22 +596,24 @@ document.addEventListener('DOMContentLoaded', () => {
         'quantity_1lb_tins',
         `${order.qty} x 1 lb. Tin (${formatMoney(order.unitPrice)} each)`
       );
+      formData.append(
+        'gift_wrap',
+        order.giftWrapEnabled && order.wrapQty > 0
+          ? `Yes — ${order.wrapQty} tin(s) (+${formatMoney(order.giftWrapTotal)})`
+          : 'No'
+      );
       if (order.savings > 0) {
         formData.append('bundle_savings', `-${formatMoney(order.savings)}`);
       }
       formData.append(
-        'toffee_total',
+        'order_total',
         isShipping
           ? `${formatMoney(order.total)} (+ shipping arranged individually)`
           : `${formatMoney(order.total)} (due in person)`
       );
       formData.append('handoff_method', getFulfillmentLabel(order.fulfillment));
-      if (order.address) {
-        formData.append('escondido_delivery_address', order.address);
-      }
-      if (order.shippingAddress) {
-        formData.append('shipping_destination', order.shippingAddress);
-      }
+      if (order.address) formData.append('escondido_delivery_address', order.address);
+      if (order.shippingAddress) formData.append('shipping_destination', order.shippingAddress);
       formData.append(
         'payment_method',
         isShipping
@@ -549,21 +626,17 @@ document.addEventListener('DOMContentLoaded', () => {
       formData.append('notes', order.notes || 'None');
       formData.append('message', receiptText);
 
-      // Only send reserved email/replyto fields when the customer actually provided an email
       if (order.email) {
         formData.append('email', order.email);
         formData.append('replyto', order.email);
       }
-
       if (hCaptchaToken) {
         formData.append('h-captcha-response', hCaptchaToken);
       }
 
       const res = await fetch(SHOP_CONFIG.web3formsEndpoint, {
         method: 'POST',
-        headers: {
-          Accept: 'application/json',
-        },
+        headers: { Accept: 'application/json' },
         body: formData,
       });
 
@@ -619,8 +692,8 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `Sent to ${SHOP_CONFIG.sellerName} · Shipping arranged individually`
         : `Sent to ${SHOP_CONFIG.sellerName} · Pay ${formatMoney(order.total)} at handoff`;
       confirmationIntroEl.textContent = isShipping
-        ? `Thanks, ${order.name}! Your order has been sent directly to ${SHOP_CONFIG.sellerName}. We’ll reach out to ${order.phone} to confirm your batch and work out the best ${handoffPhrase} along with Venmo payment (${SHOP_CONFIG.venmoHandle}).`
-        : `Thanks, ${order.name}! Your order has been sent directly to ${SHOP_CONFIG.sellerName}. We’ll reach out to ${order.phone} to confirm your batch and ${handoffPhrase} time. You’ll pay ${formatMoney(order.total)} in person via ${paymentDetail}.`;
+        ? `Thanks, ${order.name}! Your order has been sent to ${SHOP_CONFIG.sellerName}. We’ll reach out to ${order.phone} to confirm your batch and work out the best ${handoffPhrase} along with Venmo payment (${SHOP_CONFIG.venmoHandle}).`
+        : `Thanks, ${order.name}! Your order has been sent to ${SHOP_CONFIG.sellerName}. We’ll reach out to ${order.phone} to confirm your batch and ${handoffPhrase} time. You’ll pay ${formatMoney(order.total)} in person via ${paymentDetail}.`;
     } else {
       confirmationBadgeEl.textContent = 'Order Summary Ready';
       receiptStatusEl.textContent = `Please text or email receipt to ${SHOP_CONFIG.sellerName}`;
@@ -636,9 +709,10 @@ document.addEventListener('DOMContentLoaded', () => {
     smsOrderBtn.href = `sms:${cleanPhone}?&body=${encodedBody}`;
     emailOrderBtn.href = `mailto:${SHOP_CONFIG.sellerEmail}?subject=${encodedSubject}&body=${encodedBody}`;
 
+    progressBar.hidden = true;
     orderLayout.hidden = true;
     confirmationCard.hidden = false;
-    confirmationCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   copyOrderBtn.addEventListener('click', async () => {
@@ -646,7 +720,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       await navigator.clipboard.writeText(lastReceiptText);
       const original = copyOrderBtn.textContent;
-      copyOrderBtn.textContent = 'Copied to Clipboard!';
+      copyOrderBtn.textContent = 'Copied!';
       setTimeout(() => {
         copyOrderBtn.textContent = original;
       }, 2200);
@@ -659,7 +733,7 @@ document.addEventListener('DOMContentLoaded', () => {
       area.remove();
       copyOrderBtn.textContent = 'Copied!';
       setTimeout(() => {
-        copyOrderBtn.textContent = 'Copy Order Receipt';
+        copyOrderBtn.textContent = 'Copy Receipt';
       }, 2200);
     }
   });
@@ -667,81 +741,14 @@ document.addEventListener('DOMContentLoaded', () => {
   newOrderBtn.addEventListener('click', () => {
     form.reset();
     qtyInput.value = '1';
+    wrapMatchesQty = true;
     resetCaptcha();
     confirmationCard.hidden = true;
+    progressBar.hidden = false;
     orderLayout.hidden = false;
-    clearError();
-    renderOrderState();
-    document.getElementById('order').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    goToStep(1);
   });
 
-  /* ------------------------------------------------------------------------
-     Photo Lightbox Modal
-     ------------------------------------------------------------------------ */
-
-  const lightbox = document.getElementById('lightbox');
-  const lightboxImg = document.getElementById('lightbox-img');
-  const lightboxTitle = document.getElementById('lightbox-title');
-  const lightboxDesc = document.getElementById('lightbox-desc');
-  const lightboxClose = document.getElementById('lightbox-close');
-  const lightboxPrev = document.getElementById('lightbox-prev');
-  const lightboxNext = document.getElementById('lightbox-next');
-
-  let activePhotoIndex = 0;
-  let lastTriggerEl = null;
-
-  function openLightbox(index, triggerEl) {
-    activePhotoIndex = (index + GALLERY_PHOTOS.length) % GALLERY_PHOTOS.length;
-    lastTriggerEl = triggerEl || null;
-    updateLightboxContent();
-    lightbox.hidden = false;
-    document.body.style.overflow = 'hidden';
-    lightboxClose.focus();
-  }
-
-  function closeLightbox() {
-    if (lightbox.hidden) return;
-    lightbox.hidden = true;
-    document.body.style.overflow = '';
-    if (lastTriggerEl) lastTriggerEl.focus();
-  }
-
-  function updateLightboxContent() {
-    const item = GALLERY_PHOTOS[activePhotoIndex];
-    lightboxImg.src = item.src;
-    lightboxImg.alt = item.alt;
-    lightboxTitle.textContent = item.title;
-    lightboxDesc.textContent = item.desc;
-  }
-
-  document.querySelectorAll('[data-lightbox-index]').forEach((trigger) => {
-    trigger.addEventListener('click', () => {
-      const idx = parseInt(trigger.dataset.lightboxIndex, 10);
-      openLightbox(idx, trigger);
-    });
-  });
-
-  lightboxClose.addEventListener('click', closeLightbox);
-  lightboxPrev.addEventListener('click', () => {
-    activePhotoIndex = (activePhotoIndex - 1 + GALLERY_PHOTOS.length) % GALLERY_PHOTOS.length;
-    updateLightboxContent();
-  });
-  lightboxNext.addEventListener('click', () => {
-    activePhotoIndex = (activePhotoIndex + 1) % GALLERY_PHOTOS.length;
-    updateLightboxContent();
-  });
-
-  lightbox.addEventListener('click', (event) => {
-    if (event.target === lightbox) closeLightbox();
-  });
-
-  document.addEventListener('keydown', (event) => {
-    if (lightbox.hidden) return;
-    if (event.key === 'Escape') closeLightbox();
-    if (event.key === 'ArrowLeft') lightboxPrev.click();
-    if (event.key === 'ArrowRight') lightboxNext.click();
-  });
-
-  // Initial render
-  renderOrderState();
+  // Initial step render
+  goToStep(1);
 });
