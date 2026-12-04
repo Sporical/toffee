@@ -21,7 +21,7 @@ const GALLERY_PHOTOS = [
     src: 'assets/images/toffee-skillet-almonds.jpg',
     alt: 'Chocolate almond toffee arranged beside whole roasted almonds',
     title: 'Gift-Ready Tins',
-    desc: 'Sealed fresh with optional holiday gift wrap (+$5).',
+    desc: 'Sealed fresh in 1 lb. tins topped with our gold seal.',
   },
 ];
 

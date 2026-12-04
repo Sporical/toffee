@@ -6,7 +6,6 @@ const SHOP_CONFIG = {
   sellerPhone: '760-207-8350',
   sellerEmail: 'harrisonpederbrown@gmail.com',
   venmoHandle: '@Harrison-Brown-1017',
-  giftWrapPrice: 5,
   product: {
     label: '1 lb. Almond Toffee Gift Tin',
     basePrice: 25,
@@ -70,13 +69,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const nudgeEl = document.getElementById('nudge-tin');
   const presetBtns = document.querySelectorAll('.qty-preset');
 
-  const giftWrapCard = document.getElementById('gift-wrap-card');
-  const giftWrapToggle = document.getElementById('gift-wrap-toggle');
-  const giftWrapQtyRow = document.getElementById('gift-wrap-qty-row');
-  const wrapQtyInput = document.getElementById('wrap-qty');
-  const wrapDecBtn = document.getElementById('wrap-dec');
-  const wrapIncBtn = document.getElementById('wrap-inc');
-
   const summaryTinCount = document.getElementById('summary-tin-count');
   const summaryLines = document.getElementById('summary-lines');
   const summaryFulfillment = document.getElementById('summary-fulfillment');
@@ -115,7 +107,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const newOrderBtn = document.getElementById('new-order-btn');
 
   let currentStep = 1;
-  let wrapMatchesQty = true;
   let lastReceiptText = '';
 
   /* ------------------------------------------------------------------------
@@ -192,16 +183,8 @@ document.addEventListener('DOMContentLoaded', () => {
   function getOrderState() {
     const qty = sanitizeInt(qtyInput.value, 1, 99);
     const unitPrice = getUnitPrice(qty);
-    const toffeeSubtotal = qty * unitPrice;
-    const savings = qty * SHOP_CONFIG.product.basePrice - toffeeSubtotal;
-
-    const giftWrapEnabled = Boolean(giftWrapToggle && giftWrapToggle.checked);
-    let wrapQty = 0;
-    if (giftWrapEnabled) {
-      wrapQty = wrapMatchesQty ? qty : sanitizeInt(wrapQtyInput.value, 1, qty);
-    }
-    const giftWrapTotal = wrapQty * SHOP_CONFIG.giftWrapPrice;
-    const total = toffeeSubtotal + giftWrapTotal;
+    const total = qty * unitPrice;
+    const savings = qty * SHOP_CONFIG.product.basePrice - total;
 
     const fulfillment = document.querySelector('input[name="fulfillment"]:checked')?.value || 'pickup';
     if (fulfillment === 'shipping' && paymentVenmoRadio && !paymentVenmoRadio.checked) {
@@ -209,18 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const payment = document.querySelector('input[name="payment"]:checked')?.value || 'Venmo';
 
-    return {
-      qty,
-      unitPrice,
-      toffeeSubtotal,
-      savings,
-      giftWrapEnabled,
-      wrapQty,
-      giftWrapTotal,
-      total,
-      fulfillment,
-      payment,
-    };
+    return { qty, unitPrice, total, savings, fulfillment, payment };
   }
 
   function createSummaryLine(labelHtml, valueHtml, extraClass = '') {
@@ -251,16 +223,6 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.classList.toggle('is-selected', parseInt(btn.dataset.preset, 10) === state.qty);
     });
 
-    // Gift wrap UI sync
-    giftWrapCard.classList.toggle('is-active', state.giftWrapEnabled);
-    giftWrapQtyRow.hidden = !(state.giftWrapEnabled && state.qty > 1);
-    if (state.giftWrapEnabled) {
-      wrapQtyInput.max = String(state.qty);
-      wrapQtyInput.value = String(state.wrapQty);
-      wrapDecBtn.disabled = state.wrapQty <= 1;
-      wrapIncBtn.disabled = state.wrapQty >= state.qty;
-    }
-
     // Summary header & itemized lines
     summaryTinCount.textContent = `${state.qty} ${state.qty === 1 ? 'tin' : 'tins'}`;
     summaryLines.innerHTML = '';
@@ -268,18 +230,9 @@ document.addEventListener('DOMContentLoaded', () => {
     summaryLines.appendChild(
       createSummaryLine(
         `<strong>${state.qty}&times;</strong> 1 lb. Tin (${formatMoney(state.unitPrice)} ea)`,
-        formatMoney(state.toffeeSubtotal)
+        formatMoney(state.total)
       )
     );
-
-    if (state.giftWrapEnabled && state.wrapQty > 0) {
-      summaryLines.appendChild(
-        createSummaryLine(
-          `<strong>${state.wrapQty}&times;</strong> Holiday Gift Wrap ($5 ea)`,
-          formatMoney(state.giftWrapTotal)
-        )
-      );
-    }
 
     if (state.savings > 0) {
       summaryLines.appendChild(
@@ -318,7 +271,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `Venmo (${SHOP_CONFIG.venmoHandle})`
         : 'Cash (in person)';
 
-    summaryTotalLabel.textContent = isShipping ? 'Order Subtotal' : 'Due at Handoff';
+    summaryTotalLabel.textContent = isShipping ? 'Toffee Subtotal' : 'Due at Handoff';
     summaryTotal.textContent = formatMoney(state.total);
     summaryReassurance.textContent = isShipping
       ? 'Plus shipping arranged individually · Contains dairy, almonds & soy.'
@@ -356,37 +309,6 @@ document.addEventListener('DOMContentLoaded', () => {
       renderOrderState();
     });
   });
-
-  giftWrapToggle.addEventListener('change', () => {
-    wrapMatchesQty = true;
-    renderOrderState();
-  });
-
-  wrapDecBtn.addEventListener('click', () => {
-    const qty = sanitizeInt(qtyInput.value, 1, 99);
-    const next = sanitizeInt(parseInt(wrapQtyInput.value, 10) - 1, 1, qty);
-    wrapMatchesQty = next === qty;
-    wrapQtyInput.value = String(next);
-    renderOrderState();
-  });
-
-  wrapIncBtn.addEventListener('click', () => {
-    const qty = sanitizeInt(qtyInput.value, 1, 99);
-    const next = sanitizeInt(parseInt(wrapQtyInput.value, 10) + 1, 1, qty);
-    wrapMatchesQty = next === qty;
-    wrapQtyInput.value = String(next);
-    renderOrderState();
-  });
-
-  wrapQtyInput.addEventListener('input', () => {
-    if (wrapQtyInput.value === '') return;
-    const qty = sanitizeInt(qtyInput.value, 1, 99);
-    const val = sanitizeInt(wrapQtyInput.value, 1, qty);
-    wrapMatchesQty = val === qty;
-    renderOrderState();
-  });
-
-  wrapQtyInput.addEventListener('blur', renderOrderState);
 
   fulfillmentInputs.forEach((input) => input.addEventListener('change', renderOrderState));
   paymentInputs.forEach((input) => input.addEventListener('change', renderOrderState));
@@ -430,19 +352,16 @@ document.addEventListener('DOMContentLoaded', () => {
       `Order #: ${order.ref}`,
       `Date: ${order.createdAt}`,
       '',
-      `Toffee: ${order.qty}x ${SHOP_CONFIG.product.label} @ ${formatMoney(order.unitPrice)} = ${formatMoney(order.toffeeSubtotal)}`,
+      `Toffee: ${order.qty}x ${SHOP_CONFIG.product.label} @ ${formatMoney(order.unitPrice)} = ${formatMoney(order.total)}`,
     ];
 
-    if (order.giftWrapEnabled && order.wrapQty > 0) {
-      lines.push(`Holiday Gift Wrap: ${order.wrapQty} tin${order.wrapQty === 1 ? '' : 's'} @ $5.00 = ${formatMoney(order.giftWrapTotal)}`);
-    }
     if (order.savings > 0) {
       lines.push(`Holiday Bundle Savings: -${formatMoney(order.savings)}`);
     }
 
     lines.push(
       isShipping
-        ? `ORDER SUBTOTAL: ${formatMoney(order.total)} (+ shipping arranged individually)`
+        ? `TOFFEE SUBTOTAL: ${formatMoney(order.total)} (+ shipping arranged individually)`
         : `TOTAL DUE IN PERSON: ${formatMoney(order.total)}`
     );
     lines.push('');
@@ -501,7 +420,6 @@ document.addEventListener('DOMContentLoaded', () => {
     event.preventDefault();
     clearError();
 
-    // Prevent Enter key in earlier steps from prematurely submitting
     if (currentStep < 4) {
       if (validateStep(currentStep)) goToStep(currentStep + 1);
       return;
@@ -595,12 +513,6 @@ document.addEventListener('DOMContentLoaded', () => {
       formData.append(
         'quantity_1lb_tins',
         `${order.qty} x 1 lb. Tin (${formatMoney(order.unitPrice)} each)`
-      );
-      formData.append(
-        'gift_wrap',
-        order.giftWrapEnabled && order.wrapQty > 0
-          ? `Yes — ${order.wrapQty} tin(s) (+${formatMoney(order.giftWrapTotal)})`
-          : 'No'
       );
       if (order.savings > 0) {
         formData.append('bundle_savings', `-${formatMoney(order.savings)}`);
@@ -741,7 +653,6 @@ document.addEventListener('DOMContentLoaded', () => {
   newOrderBtn.addEventListener('click', () => {
     form.reset();
     qtyInput.value = '1';
-    wrapMatchesQty = true;
     resetCaptcha();
     confirmationCard.hidden = true;
     progressBar.hidden = false;
@@ -749,6 +660,5 @@ document.addEventListener('DOMContentLoaded', () => {
     goToStep(1);
   });
 
-  // Initial step render
   goToStep(1);
 });

@@ -6,7 +6,7 @@
   <title>Order — Ashley Harrison Fine Chocolates</title>
   <meta
     name="description"
-    content="Place your holiday order for 1 lb. Ashley Harrison Almond Toffee tins. Bundle discounts, optional $5 gift wrap, Escondido pickup or delivery, and arranged shipping."
+    content="Place your holiday order for 1 lb. Ashley Harrison Almond Toffee tins. Bundle discounts, Escondido pickup or delivery, and arranged shipping."
   />
   <meta name="theme-color" content="#140A06" />
 
@@ -126,39 +126,6 @@
               <button type="button" class="qty-preset" data-preset="2">2 Tins ($40)</button>
               <button type="button" class="qty-preset" data-preset="3">3 Tins ($60)</button>
               <button type="button" class="qty-preset" data-preset="5">5 Tins ($90)</button>
-            </div>
-
-            <!-- Optional Holiday Gift Wrap (+$5 per tin) -->
-            <div id="gift-wrap-card" class="addon-card">
-              <label class="addon-card__toggle" for="gift-wrap-toggle">
-                <span class="addon-card__left">
-                  <input type="checkbox" id="gift-wrap-toggle" name="giftWrap" class="addon-card__checkbox" />
-                  <span>
-                    <span class="addon-card__title">Add Holiday Gift Wrap</span>
-                    <span class="addon-card__desc">Festively wrapped and ribboned, ready to gift.</span>
-                  </span>
-                </span>
-                <span class="addon-card__price">+$5 / tin</span>
-              </label>
-
-              <div id="gift-wrap-qty-row" class="addon-card__qty" hidden>
-                <span>How many tins wrapped?</span>
-                <div class="stepper" aria-label="Number of gift-wrapped tins">
-                  <button type="button" class="stepper__btn" id="wrap-dec" aria-label="Decrease wrapped tins">&minus;</button>
-                  <input
-                    type="number"
-                    id="wrap-qty"
-                    name="wrapQty"
-                    class="stepper__input"
-                    min="1"
-                    max="99"
-                    value="1"
-                    inputmode="numeric"
-                    aria-label="Wrapped tin count"
-                  />
-                  <button type="button" class="stepper__btn" id="wrap-inc" aria-label="Increase wrapped tins">+</button>
-                </div>
-              </div>
             </div>
 
             <div class="wizard-actions wizard-actions--end">
@@ -346,7 +313,7 @@
                   id="order-notes"
                   name="notes"
                   class="field__control"
-                  placeholder="Gift wrap tags, gate code, shipping timeline..."
+                  placeholder="Gate code, shipping timeline, or anything else we should know..."
                 ></textarea>
               </div>
             </div>
